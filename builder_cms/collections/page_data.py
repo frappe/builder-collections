@@ -3,7 +3,7 @@
 import frappe
 from frappe import _
 
-from builder_cms.collections.lookup import get_collection_for_page
+from builder_cms.collections.registry import get_collection_for_page
 
 
 def get_page_data(page) -> dict | None:

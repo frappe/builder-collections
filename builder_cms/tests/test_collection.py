@@ -4,7 +4,7 @@
 import frappe
 
 from builder_cms.builder_cms.doctype.cms_collection.cms_collection import CMSCollection
-from builder_cms.collections.lookup import get_collection
+from builder_cms.collections.registry import get_collection
 from builder_cms.tests.fixtures import OUTSIDER, CMSTestCase
 
 

@@ -24,6 +24,9 @@ class TestAPI(CMSTestCase):
 		frappe.call(f"{API}.delete_entry", collection=collection["name"], name=entry["name"])
 
 		self.assertEqual([row["body"] for row in rows], ["x"])
+		self.assertEqual(set(collection), {"name", "label", "is_mapped", "url", "template_page"})
+		fields = frappe.call(f"{API}.get_fields", collection=collection["name"])
+		self.assertEqual([field["fieldname"] for field in fields], ["title", "slug", "published", "body"])
 		self.assertEqual(updated["url"], "/notes")
 		self.assertEqual(frappe.call(f"{API}.query_entries", collection=collection["name"]), [])
 		self.assertEqual(frappe.call(f"{API}.get_access")["can_create"], True)

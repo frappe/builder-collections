@@ -4,7 +4,7 @@
 import frappe
 
 from builder_cms.builder_cms.doctype.cms_mapped_collection.cms_mapped_collection import CMSMappedCollection
-from builder_cms.collections.lookup import get_collection
+from builder_cms.collections.registry import get_collection
 from builder_cms.collections.schema import PUBLISHED_CUSTOM_FIELD
 from builder_cms.tests.fixtures import EDITOR, CMSTestCase
 

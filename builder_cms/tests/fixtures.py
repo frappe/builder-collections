@@ -8,7 +8,7 @@ from frappe.tests import IntegrationTestCase
 
 from builder_cms.builder_cms.doctype.cms_collection.cms_collection import CMSCollection
 from builder_cms.collections.access import get_cms_roles, set_cms_roles
-from builder_cms.collections.lookup import get_collection_doctype
+from builder_cms.collections.registry import get_collection_doctype
 
 EDITOR_ROLE = "CMS Test Editor"
 EDITOR = "cms-editor@example.com"

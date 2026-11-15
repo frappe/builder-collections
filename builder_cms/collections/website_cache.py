@@ -3,7 +3,7 @@
 import frappe
 from frappe.website.utils import clear_cache
 
-from builder_cms.collections.lookup import get_entry_doctypes
+from builder_cms.collections.registry import get_entry_doctypes
 
 
 def clear_entry_pages(doc, method: str | None = None) -> None:

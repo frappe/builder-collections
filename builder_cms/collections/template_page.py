@@ -3,7 +3,7 @@
 import frappe
 from frappe import _
 
-from builder_cms.collections.lookup import find_collection
+from builder_cms.collections.registry import find_collection
 
 PAGE_DOCTYPE = "Builder Page"
 

@@ -8,7 +8,7 @@ from frappe import _
 from frappe.model import no_value_fields
 from frappe.utils import get_table_name
 
-from builder_cms.collections.lookup import COLLECTION_DOCTYPES, is_collection
+from builder_cms.collections.registry import COLLECTION_DOCTYPES, is_collection
 
 MODULE = "Builder CMS"
 PREFIX = "CMS "

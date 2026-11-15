@@ -8,7 +8,7 @@ import frappe
 from frappe import _
 from frappe.permissions import AUTOMATIC_ROLES, setup_custom_perms
 
-from builder_cms.collections.lookup import COLLECTION_DOCTYPE, MAPPED_COLLECTION_DOCTYPE
+from builder_cms.collections.registry import COLLECTION_DOCTYPE, MAPPED_COLLECTION_DOCTYPE
 from builder_cms.collections.schema import FULL_ACCESS
 
 # they always have access, so no picker shows them

@@ -9,9 +9,9 @@ from frappe import _
 from frappe.model.document import Document
 
 from builder_cms.collections.entries import Entries
-from builder_cms.collections.lookup import COLLECTION_DOCTYPES, forget_entry_doctypes, is_collection
 from builder_cms.collections.readers import UserReader, VisitorReader
 from builder_cms.collections.references import MultiReference
+from builder_cms.collections.registry import COLLECTION_DOCTYPES, forget_entry_doctypes, is_collection
 from builder_cms.collections.schema import slugify
 from builder_cms.collections.template_page import (
 	delete_template_page,
@@ -66,16 +66,13 @@ class CollectionBase(Document):
 		self.schema.update_fields(list(add), list(change), list(remove))
 
 	def describe(self) -> dict:
-		schema = self.schema
+		"""The same keys for both kinds. The fields come from `fields`, which costs more."""
 		return {
 			"name": self.name,
 			"label": self.label,
 			"is_mapped": self.is_mapped,
 			"url": self.url,
 			"template_page": self.template_page,
-			"slug_field": schema.slug_field,
-			"published_field": schema.published_field,
-			"fields": self.fields,
 		}
 
 	def assert_name_free(self) -> None:

@@ -6,7 +6,7 @@
 import frappe
 
 from builder_cms.collections.collection import CollectionBase
-from builder_cms.collections.lookup import MAPPED_COLLECTION_DOCTYPE
+from builder_cms.collections.registry import MAPPED_COLLECTION_DOCTYPE
 from builder_cms.collections.schema import MappedSchema
 
 

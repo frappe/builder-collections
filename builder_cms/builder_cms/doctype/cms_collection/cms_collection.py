@@ -8,7 +8,7 @@ from frappe import _
 
 from builder_cms.collections.access import get_collection_roles
 from builder_cms.collections.collection import CollectionBase
-from builder_cms.collections.lookup import COLLECTION_DOCTYPE
+from builder_cms.collections.registry import COLLECTION_DOCTYPE
 from builder_cms.collections.schema import PREFIX, OwnedSchema
 
 

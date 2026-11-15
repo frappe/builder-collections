@@ -4,18 +4,24 @@ import frappe
 
 from builder_cms.builder_cms.doctype.cms_collection.cms_collection import CMSCollection
 from builder_cms.builder_cms.doctype.cms_mapped_collection.cms_mapped_collection import CMSMappedCollection
-from builder_cms.collections import access, lookup
+from builder_cms.collections import access, registry
 from builder_cms.collections.schema import has_value
 
 
 @frappe.whitelist()
 def get_collections() -> list[dict]:
-	return [collection.describe() for collection in lookup.get_collections()]
+	return [collection.describe() for collection in registry.get_collections()]
 
 
 @frappe.whitelist()
 def get_collection(collection: str) -> dict:
-	return lookup.get_collection(collection).describe()
+	return registry.get_collection(collection).describe()
+
+
+@frappe.whitelist()
+def get_fields(collection: str) -> list[dict]:
+	"""The fields pages may show. A reference also gives the collection it links to, as `links_to`."""
+	return registry.get_collection(collection).fields
 
 
 @frappe.whitelist(methods=["POST"])
@@ -37,7 +43,7 @@ def map_doctype(
 
 @frappe.whitelist(methods=["POST"])
 def update_collection(collection: str, label: str | None = None, url: str | None = None) -> dict:
-	document = lookup.get_collection(collection)
+	document = registry.get_collection(collection)
 	document.update({key: value for key, value in {"label": label, "url": url}.items() if value})
 	document.save()
 	return document.describe()
@@ -49,15 +55,15 @@ def update_fields(
 	add: list[dict] | None = None,
 	change: list[dict] | None = None,
 	remove: list[str] | None = None,
-) -> dict:
-	document = lookup.get_collection(collection)
+) -> list[dict]:
+	document = registry.get_collection(collection)
 	document.update_fields(add or (), change or (), remove or ())
-	return document.describe()
+	return document.fields
 
 
 @frappe.whitelist(methods=["POST"])
 def delete_collection(collection: str) -> None:
-	lookup.get_collection(collection).delete()
+	registry.get_collection(collection).delete()
 
 
 @frappe.whitelist()
@@ -91,22 +97,22 @@ def query_entries(
 	start: int = 0,
 	page_length: int = 20,
 ) -> list[dict]:
-	return lookup.get_collection(collection).entries().query(fields, filters, order_by, start, page_length)
+	return registry.get_collection(collection).entries().query(fields, filters, order_by, start, page_length)
 
 
 @frappe.whitelist()
 def get_entry(collection: str, name: str) -> dict:
-	return lookup.get_collection(collection).entries().get(name)
+	return registry.get_collection(collection).entries().get(name)
 
 
 @frappe.whitelist(methods=["POST"])
 def save_entry(collection: str, entry: dict) -> dict:
-	return lookup.get_collection(collection).entries().save(entry)
+	return registry.get_collection(collection).entries().save(entry)
 
 
 @frappe.whitelist(methods=["POST"])
 def delete_entry(collection: str, name: str) -> None:
-	lookup.get_collection(collection).entries().delete(name)
+	registry.get_collection(collection).entries().delete(name)
 
 
 @frappe.whitelist()
