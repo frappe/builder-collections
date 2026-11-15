@@ -3,7 +3,7 @@
 
 import frappe
 
-from builder_cms.builder_cms.doctype.cms_collection.cms_collection import CMSCollection
+from builder_cms.builder_cms.doctype.cms_mapped_collection.cms_mapped_collection import CMSMappedCollection
 from builder_cms.collections.registry import get_collection
 from builder_cms.collections.schema import PUBLISHED_CUSTOM_FIELD
 from builder_cms.tests.fixtures import EDITOR, CMSTestCase
@@ -13,7 +13,7 @@ class TestMappedCollection(CMSTestCase):
 	def setUp(self):
 		super().setUp()
 		frappe.set_user("Administrator")
-		self.collection = CMSCollection.map(
+		self.collection = CMSMappedCollection.map(
 			"ToDo", ["description", "priority"], slug_field="name", label="Tasks"
 		)
 		self.addCleanup(self.delete_collection, self.collection.name)
@@ -23,10 +23,7 @@ class TestMappedCollection(CMSTestCase):
 		self.hidden = frappe.get_doc({"doctype": "ToDo", "description": "Hidden"}).insert()
 
 	def test_mapping_adds_a_published_field_and_a_template_page(self):
-		self.assertEqual(
-			(self.collection.name, self.collection.mapped_doctype, self.collection.is_mapped),
-			("ToDo", "ToDo", True),
-		)
+		self.assertEqual((self.collection.name, self.collection.is_mapped), ("ToDo", True))
 		self.assertEqual(self.collection.published_field, PUBLISHED_CUSTOM_FIELD)
 		self.assertTrue(frappe.db.exists("Builder Page", self.collection.template_page))
 		self.assertCountEqual(
@@ -63,22 +60,22 @@ class TestMappingRules(CMSTestCase):
 		frappe.set_user("Administrator")
 
 		with self.assertRaises(frappe.ValidationError):
-			CMSCollection.map("ToDo", ["description"], slug_field="status")
+			CMSMappedCollection.map("ToDo", ["description"], slug_field="status")
 
 	def test_a_cms_role_reads_mapped_collections_but_only_a_manager_maps(self):
 		frappe.set_user("Administrator")
-		collection = CMSCollection.map("ToDo", ["description"], slug_field="name")
+		collection = CMSMappedCollection.map("ToDo", ["description"], slug_field="name")
 		self.addCleanup(self.delete_collection, collection.name)
 		frappe.set_user(EDITOR)
 
 		self.assertEqual(get_collection("ToDo").label, "ToDo")
 		with self.assertRaises(frappe.PermissionError):
-			CMSCollection.map("Note", ["title"], slug_field="name")
+			CMSMappedCollection.map("Note", ["title"], slug_field="name")
 
 	def test_a_doctype_maps_once(self):
 		frappe.set_user("Administrator")
-		collection = CMSCollection.map("ToDo", ["description"], slug_field="name")
+		collection = CMSMappedCollection.map("ToDo", ["description"], slug_field="name")
 		self.addCleanup(self.delete_collection, collection.name)
 
 		with self.assertRaises((frappe.ValidationError, frappe.DuplicateEntryError)):
-			CMSCollection.map("ToDo", ["description"], slug_field="name")
+			CMSMappedCollection.map("ToDo", ["description"], slug_field="name")

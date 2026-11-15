@@ -5,15 +5,9 @@
  "engine": "InnoDB",
  "field_order": [
   "label",
-  "mapped_doctype",
   "column_break_url",
   "url",
-  "template_page",
-  "entries_section",
-  "slug_field",
-  "published_field",
-  "mapping_section",
-  "mapped_fields"
+  "template_page"
  ],
  "fields": [
   {
@@ -22,14 +16,6 @@
    "in_list_view": 1,
    "label": "Label",
    "reqd": 1
-  },
-  {
-   "description": "An existing DocType whose records this collection shows. Empty when the CMS makes its own DocType.",
-   "fieldname": "mapped_doctype",
-   "fieldtype": "Link",
-   "label": "Mapped DocType",
-   "options": "DocType",
-   "set_only_once": 1
   },
   {
    "fieldname": "column_break_url",
@@ -49,42 +35,10 @@
    "options": "Builder Page",
    "read_only": 1,
    "unique": 1
-  },
-  {
-   "fieldname": "entries_section",
-   "fieldtype": "Section Break",
-   "label": "Entries"
-  },
-  {
-   "description": "The unique field that gives each entry its URL.",
-   "fieldname": "slug_field",
-   "fieldtype": "Data",
-   "label": "Slug Field",
-   "set_only_once": 1
-  },
-  {
-   "description": "A checkbox. Pages show only the entries where it is checked.",
-   "fieldname": "published_field",
-   "fieldtype": "Data",
-   "label": "Published Field",
-   "set_only_once": 1
-  },
-  {
-   "depends_on": "mapped_doctype",
-   "fieldname": "mapping_section",
-   "fieldtype": "Section Break",
-   "label": "Mapping"
-  },
-  {
-   "description": "The fields of the mapped DocType that pages may show.",
-   "fieldname": "mapped_fields",
-   "fieldtype": "Table",
-   "label": "Mapped Fields",
-   "options": "CMS Mapped Field"
   }
  ],
  "links": [],
- "modified": "2026-11-16 14:00:00.000000",
+ "modified": "2026-11-16 10:00:00.000000",
  "modified_by": "Administrator",
  "module": "Builder CMS",
  "name": "CMS Collection",

@@ -8,6 +8,7 @@ from frappe.tests import IntegrationTestCase
 
 from builder_cms.builder_cms.doctype.cms_collection.cms_collection import CMSCollection
 from builder_cms.collections.access import get_cms_roles, set_cms_roles
+from builder_cms.collections.registry import get_collection_doctype
 
 EDITOR_ROLE = "CMS Test Editor"
 EDITOR = "cms-editor@example.com"
@@ -57,6 +58,6 @@ class CMSTestCase(IntegrationTestCase):
 
 	def delete_collection(self, name: str) -> None:
 		frappe.set_user("Administrator")
-		if frappe.db.exists("CMS Collection", name):
-			frappe.delete_doc("CMS Collection", name)
+		if doctype := get_collection_doctype(name):
+			frappe.delete_doc(doctype, name)
 		frappe.db.commit()
