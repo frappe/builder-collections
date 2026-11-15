@@ -5,6 +5,7 @@ import frappe
 
 from builder_cms.collections.page_entries import query_page_entries
 from builder_cms.collections.query import to_frappe_query
+from builder_cms.collections.references import get_links_to
 from builder_cms.tests.fixtures import CMSTestCase, make_entry
 
 
@@ -91,9 +92,13 @@ class TestReferences(CMSTestCase):
 		[entry] = query_page_entries(posts.schema, include_drafts=True, fields=["topic", "tags"])
 
 		self.assertEqual((entry["topic"], entry["tags"]), (news, [news, tech]))
-		self.assertEqual(
-			{field["fieldname"]: field.get("links_to") for field in posts.fields}["tags"], tags.name
-		)
+		links_to = {field["fieldname"]: field.get("links_to") for field in posts.fields}
+		self.assertEqual((links_to["topic"], links_to["tags"]), (tags.name, tags.name))
+
+	def test_a_reference_outside_the_cms_links_to_nothing(self):
+		for doctype, fieldname in (("ToDo", "allocated_to"), ("User Invitation", "roles")):
+			with self.subTest(fieldname=fieldname):
+				self.assertIsNone(get_links_to(frappe.get_meta(doctype).get_field(fieldname)))
 
 	def test_a_page_never_sees_a_draft_reference(self):
 		tags = self.make_collection()

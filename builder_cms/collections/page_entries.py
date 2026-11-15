@@ -11,8 +11,8 @@ does not use this module.
 import frappe
 
 from builder_cms.collections.query import to_frappe_query
-from builder_cms.collections.references import get_multi_references
-from builder_cms.collections.registry import get_collection_doctype, is_collection
+from builder_cms.collections.references import get_links_to, get_multi_references
+from builder_cms.collections.registry import get_collection_doctype
 
 
 def query_page_entries(
@@ -55,31 +55,13 @@ def hide_draft_references(schema, entries: list[dict], fields: list[str]) -> Non
 	A post whose tags are `["a1", "c3"]`, where `c3` is a draft, keeps `["a1"]`.
 	A post whose topic is the draft `c3` gets no topic.
 	"""
-	for fieldname, target in get_reference_targets(schema, fields).items():
-		published = get_published_names(target, get_referenced_names(entries, fieldname))
-		for entry in entries:
-			entry[fieldname] = keep_published(entry.get(fieldname), published)
-
-
-def get_reference_targets(schema, fields: list[str]) -> dict[str, str]:
-	"""The collection each asked-for reference points at, such as `{"topic": "CMS Tag", "tags": "CMS Tag"}`.
-
-	A Link to a DocType that is not a collection, such as User, is not a CMS entry, so it is left out.
-	"""
-	multi_references = get_multi_references(schema)
-	targets = {}
 	for field in schema.fields:
-		if field.fieldname not in fields:
+		links_to = get_links_to(field) if field.fieldname in fields else None
+		if not links_to:
 			continue
-		if field.fieldname in multi_references:
-			target = multi_references[field.fieldname].links_to
-		elif field.fieldtype == "Link":
-			target = field.options
-		else:
-			continue
-		if is_collection(target):
-			targets[field.fieldname] = target
-	return targets
+		published = get_published_names(links_to, get_referenced_names(entries, field.fieldname))
+		for entry in entries:
+			entry[field.fieldname] = keep_published(entry.get(field.fieldname), published)
 
 
 def get_referenced_names(entries: list[dict], fieldname: str) -> set[str]:
@@ -101,10 +83,12 @@ def keep_published(value: list[str] | str | None, published: set[str]) -> list[s
 	return value if value in published else None
 
 
-def get_published_names(target: str, names: set[str]) -> set[str]:
-	"""Which of `names` are published entries of the collection `target`, in one query."""
+def get_published_names(collection: str, names: set[str]) -> set[str]:
+	"""Which of `names` are published entries of `collection`, in one query."""
 	if not names:
 		return set()
-	published_field = frappe.get_cached_doc(get_collection_doctype(target), target).schema.published_field
+	published_field = frappe.get_cached_doc(
+		get_collection_doctype(collection), collection
+	).schema.published_field
 	filters = {"name": ["in", list(names)], published_field: 1}
-	return set(frappe.get_all(target, filters=filters, pluck="name"))
+	return set(frappe.get_all(collection, filters=filters, pluck="name"))

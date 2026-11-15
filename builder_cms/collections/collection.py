@@ -8,8 +8,8 @@ import frappe
 from frappe import _
 from frappe.model.document import Document
 
-from builder_cms.collections.references import MultiReference
-from builder_cms.collections.registry import COLLECTION_DOCTYPES, is_collection
+from builder_cms.collections.references import get_links_to
+from builder_cms.collections.registry import COLLECTION_DOCTYPES
 from builder_cms.collections.schema import slugify
 from builder_cms.collections.template_page import (
 	delete_template_page,
@@ -42,10 +42,8 @@ class CollectionBase(Document):
 
 	def describe_field(self, field) -> dict:
 		described = {key: field.get(key) for key in DESCRIBED_FIELD_KEYS}
-		if field.fieldtype == "Table MultiSelect":
-			described["links_to"] = MultiReference(field).links_to
-		elif field.fieldtype == "Link" and is_collection(field.options):
-			described["links_to"] = field.options
+		if links_to := get_links_to(field):
+			described["links_to"] = links_to
 		return described
 
 	def update_fields(self, add=(), change=(), remove=()) -> None:

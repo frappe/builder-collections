@@ -2,6 +2,8 @@
 
 import frappe
 
+from builder_cms.collections.registry import is_collection
+
 
 class MultiReference:
 	def __init__(self, field):
@@ -22,6 +24,17 @@ class MultiReference:
 
 	def to_names(self, rows: list[dict] | None) -> list[str]:
 		return [row[self.link_field.fieldname] for row in rows or []]
+
+
+def get_links_to(field) -> str | None:
+	"""The collection a reference field links to. None for other fields and for Links outside the CMS, such as User."""
+	if field.fieldtype == "Table MultiSelect":
+		links_to = MultiReference(field).links_to
+	elif field.fieldtype == "Link":
+		links_to = field.options
+	else:
+		return None
+	return links_to if is_collection(links_to) else None
 
 
 def get_multi_references(schema) -> dict[str, MultiReference]:
