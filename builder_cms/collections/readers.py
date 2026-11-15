@@ -34,16 +34,3 @@ class VisitorReader:
 
 	def get_doc(self, doctype: str, name: str):
 		return frappe.get_doc(doctype, name)
-
-
-READERS = {
-	"user": UserReader,
-	"visitor": lambda: VisitorReader(include_drafts=False),
-	"preview": lambda: VisitorReader(include_drafts=True),
-}
-
-
-def get_reader(audience: str):
-	if audience not in READERS:
-		frappe.throw(frappe._("Unknown audience {0}.").format(audience))
-	return READERS[audience]()

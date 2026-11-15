@@ -10,7 +10,7 @@ from frappe.utils import get_table_name
 
 MODULE = "Builder CMS"
 PREFIX = "CMS "
-SETTINGS_DOCTYPE = "CMS Collection"
+COLLECTION_DOCTYPE = "CMS Collection"
 PUBLISHED_CUSTOM_FIELD = "cms_published"
 
 STANDARD_FIELDS = (
@@ -172,7 +172,7 @@ class OwnedSchema:
 		return row
 
 	def read_links_to(self, collection: str | None, label: str) -> str:
-		if not collection or not frappe.db.exists(SETTINGS_DOCTYPE, collection):
+		if not collection or not frappe.db.exists(COLLECTION_DOCTYPE, collection):
 			frappe.throw(_('Pick the collection that "{0}" links to.').format(label))
 		return collection
 
@@ -221,12 +221,15 @@ class MappedSchema:
 
 	def validate(self) -> None:
 		meta = frappe.get_meta(self.doctype)
-		if self.doctype == SETTINGS_DOCTYPE or meta.istable or meta.issingle:
+		if self.doctype == COLLECTION_DOCTYPE or meta.istable or meta.issingle:
 			frappe.throw(_("{0} cannot be a collection.").format(self.doctype))
 		unknown = set(self.public_fieldnames) - {field.fieldname for field in meta.fields if has_value(field)}
 		if unknown:
 			frappe.throw(_("{0} has no fields {1}.").format(self.doctype, ", ".join(sorted(unknown))))
 		self.validate_slug_field(meta)
+		published = meta.get_field(self.published_field) if self.published_field else None
+		if self.published_field and (not published or published.fieldtype != "Check"):
+			frappe.throw(_("The published field must be a checkbox."))
 
 	def validate_slug_field(self, meta) -> None:
 		field = meta.get_field(self.slug_field)
@@ -249,16 +252,8 @@ class MappedSchema:
 		).insert(ignore_permissions=True)
 		self.published_field = PUBLISHED_CUSTOM_FIELD
 
-	def validate_published_field(self) -> None:
-		field = frappe.get_meta(self.doctype).get_field(self.published_field)
-		if not field or field.fieldtype != "Check":
-			frappe.throw(_("The published field must be a checkbox."))
-
 	def update_fields(self, *args) -> None:
 		frappe.throw(_("Change the fields of {0} in Desk.").format(self.doctype))
-
-	def set_roles(self, roles: list[str]) -> None:
-		"""A mapped DocType keeps its own permissions."""
 
 	def delete(self) -> None:
 		"""The records stay. Only the published field the CMS added goes."""

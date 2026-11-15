@@ -5,8 +5,7 @@
  "engine": "InnoDB",
  "field_order": [
   "label",
-  "collection",
-  "is_mapped",
+  "mapped_doctype",
   "column_break_url",
   "url",
   "template_page",
@@ -24,19 +23,11 @@
    "reqd": 1
   },
   {
-   "description": "The DocType that holds the entries.",
-   "fieldname": "collection",
-   "fieldtype": "Data",
-   "label": "Collection",
-   "read_only": 1,
-   "unique": 1
-  },
-  {
-   "default": "0",
-   "fieldname": "is_mapped",
-   "fieldtype": "Check",
-   "label": "Is Mapped",
-   "read_only": 1,
+   "description": "An existing DocType whose records this collection shows. Empty when the CMS makes its own DocType.",
+   "fieldname": "mapped_doctype",
+   "fieldtype": "Link",
+   "label": "Mapped DocType",
+   "options": "DocType",
    "set_only_once": 1
   },
   {
@@ -59,7 +50,7 @@
    "unique": 1
   },
   {
-   "depends_on": "is_mapped",
+   "depends_on": "mapped_doctype",
    "fieldname": "mapping_section",
    "fieldtype": "Section Break",
    "label": "Mapping"
@@ -85,7 +76,7 @@
   }
  ],
  "links": [],
- "modified": "2026-11-15 20:00:00.000000",
+ "modified": "2026-11-15 22:00:00.000000",
  "modified_by": "Administrator",
  "module": "Builder CMS",
  "name": "CMS Collection",

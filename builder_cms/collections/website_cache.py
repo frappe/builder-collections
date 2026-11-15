@@ -3,14 +3,14 @@
 import frappe
 from frappe.website.utils import clear_cache
 
-from builder_cms.collections.schema import SETTINGS_DOCTYPE
+from builder_cms.collections.schema import COLLECTION_DOCTYPE
 
 CACHE_KEY = "builder_cms:collection_doctypes"
 
 
 def get_collection_doctypes() -> set[str]:
 	return frappe.cache.get_value(
-		CACHE_KEY, generator=lambda: set(frappe.get_all(SETTINGS_DOCTYPE, pluck="collection"))
+		CACHE_KEY, generator=lambda: set(frappe.get_all(COLLECTION_DOCTYPE, pluck="name"))
 	)
 
 

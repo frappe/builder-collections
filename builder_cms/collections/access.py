@@ -8,7 +8,7 @@ import frappe
 from frappe import _
 from frappe.permissions import AUTOMATIC_ROLES, setup_custom_perms
 
-from builder_cms.collections.schema import FULL_ACCESS, SETTINGS_DOCTYPE
+from builder_cms.collections.schema import COLLECTION_DOCTYPE, FULL_ACCESS
 
 # they always have access, so no picker shows them
 FIXED_ROLES = ("System Manager", "Website Manager")
@@ -25,7 +25,7 @@ class CMSAccess:
 
 	@property
 	def can_create(self) -> bool:
-		return bool(frappe.has_permission(SETTINGS_DOCTYPE, "create", user=self.user))
+		return bool(frappe.has_permission(COLLECTION_DOCTYPE, "create", user=self.user))
 
 	def as_dict(self) -> dict:
 		access = {"is_manager": self.is_manager, "can_create": self.can_create}
@@ -39,7 +39,7 @@ class CMSAccess:
 
 
 def has_app_permission() -> bool:
-	return bool(frappe.has_permission(SETTINGS_DOCTYPE, "read"))
+	return bool(frappe.has_permission(COLLECTION_DOCTYPE, "read"))
 
 
 def get_assignable_roles() -> list[str]:
@@ -54,10 +54,10 @@ def get_assignable_roles() -> list[str]:
 
 def get_cms_roles() -> list[str]:
 	"""Reads the rows, not the meta: the meta leaves out Custom DocPerm during an install or a patch."""
-	has_custom = frappe.db.exists("Custom DocPerm", {"parent": SETTINGS_DOCTYPE})
+	has_custom = frappe.db.exists("Custom DocPerm", {"parent": COLLECTION_DOCTYPE})
 	roles = frappe.get_all(
 		"Custom DocPerm" if has_custom else "DocPerm",
-		filters={"parent": SETTINGS_DOCTYPE, "permlevel": 0, "create": 1},
+		filters={"parent": COLLECTION_DOCTYPE, "permlevel": 0, "create": 1},
 		pluck="role",
 	)
 	return sorted({role for role in roles if role not in FIXED_ROLES})
@@ -72,11 +72,11 @@ def set_cms_roles(roles: list[str]) -> list[str]:
 	refused = sorted(set(roles) - set(get_assignable_roles()))
 	if refused:
 		frappe.throw(_("These roles cannot get CMS access: {0}").format(", ".join(refused)))
-	setup_custom_perms(SETTINGS_DOCTYPE)
+	setup_custom_perms(COLLECTION_DOCTYPE)
 	current = set(get_cms_roles())
 	for role in current - set(roles):
 		for name in frappe.get_all(
-			"Custom DocPerm", filters={"parent": SETTINGS_DOCTYPE, "role": role}, pluck="name"
+			"Custom DocPerm", filters={"parent": COLLECTION_DOCTYPE, "role": role}, pluck="name"
 		):
 			frappe.delete_doc("Custom DocPerm", name, ignore_permissions=True, force=True)
 	for role in set(roles) - current:
@@ -89,7 +89,7 @@ def add_cms_role(role: str) -> None:
 	frappe.get_doc(
 		{
 			"doctype": "Custom DocPerm",
-			"parent": SETTINGS_DOCTYPE,
+			"parent": COLLECTION_DOCTYPE,
 			"parenttype": "DocType",
 			"parentfield": "permissions",
 			"role": role,
@@ -101,8 +101,10 @@ def add_cms_role(role: str) -> None:
 
 def sync_all_collections(doc=None, method=None) -> None:
 	"""Also a `Custom DocPerm` hook, because Desk's Role Permission Manager changes the CMS roles too."""
-	if doc and doc.parent != SETTINGS_DOCTYPE:
+	if doc and doc.parent != COLLECTION_DOCTYPE:
 		return
 	roles = get_collection_roles()
-	for name in frappe.get_all(SETTINGS_DOCTYPE, filters={"is_mapped": 0}, pluck="name"):
-		frappe.get_doc(SETTINGS_DOCTYPE, name).schema.set_roles(roles)
+	for name in frappe.get_all(
+		COLLECTION_DOCTYPE, filters={"mapped_doctype": ["is", "not set"]}, pluck="name"
+	):
+		frappe.get_doc(COLLECTION_DOCTYPE, name).schema.set_roles(roles)

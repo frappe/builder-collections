@@ -22,6 +22,7 @@ class TestMappedCollection(CMSTestCase):
 		self.hidden = frappe.get_doc({"doctype": "ToDo", "description": "Hidden"}).insert()
 
 	def test_mapping_adds_a_published_field_and_a_template_page(self):
+		self.assertEqual((self.collection.name, self.collection.describe()["is_mapped"]), ("ToDo", True))
 		self.assertEqual(self.collection.published_field, PUBLISHED_CUSTOM_FIELD)
 		self.assertTrue(frappe.db.exists("Builder Page", self.collection.template_page))
 		self.assertCountEqual(

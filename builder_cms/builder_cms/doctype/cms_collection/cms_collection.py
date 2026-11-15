@@ -3,7 +3,8 @@
 
 """One collection: its settings, its DocType, and its template page.
 
-An owned collection makes its DocType. A mapped one reads an existing DocType and never changes its records.
+The collection is named by the DocType that holds its entries. An owned collection makes that
+DocType. A mapped one reads an existing DocType and never changes its records.
 """
 
 import frappe
@@ -12,12 +13,24 @@ from frappe.model.document import Document
 
 from builder_cms.collections.access import CMSAccess, get_collection_roles
 from builder_cms.collections.entries import Entries
-from builder_cms.collections.readers import get_reader
+from builder_cms.collections.readers import UserReader, VisitorReader
 from builder_cms.collections.references import MultiReference
-from builder_cms.collections.schema import PREFIX, SETTINGS_DOCTYPE, MappedSchema, OwnedSchema, slugify
-from builder_cms.collections.template_page import delete_template_page, make_template_page, move_template_page
+from builder_cms.collections.schema import (
+	COLLECTION_DOCTYPE,
+	PREFIX,
+	MappedSchema,
+	OwnedSchema,
+	slugify,
+)
+from builder_cms.collections.template_page import (
+	delete_template_page,
+	find_collection,
+	make_template_page,
+	move_template_page,
+)
 from builder_cms.collections.website_cache import forget_collection_doctypes
 
+DESCRIBED_KEYS = ("name", "label", "mapped_doctype", "url", "template_page", "slug_field", "published_field")
 DESCRIBED_FIELD_KEYS = ("fieldname", "label", "fieldtype", "reqd", "options")
 
 
@@ -40,9 +53,8 @@ class CMSCollection(Document):
 			CMSCollectionField,
 		)
 
-		collection: DF.Data | None
-		is_mapped: DF.Check
 		label: DF.Data
+		mapped_doctype: DF.Link | None
 		public_fields: DF.Table[CMSCollectionField]
 		published_field: DF.Data | None
 		slug_field: DF.Data | None
@@ -52,7 +64,8 @@ class CMSCollection(Document):
 
 	@staticmethod
 	def create(label: str, fields: list[dict] | None = None, url: str | None = None) -> "CMSCollection":
-		collection = frappe.new_doc(SETTINGS_DOCTYPE, label=label, url=url)
+		collection = frappe.new_doc(COLLECTION_DOCTYPE, label=label, url=url)
+		# fields are not DocFields, so they reach the hooks through flags
 		collection.flags.fields = fields or []
 		return collection.insert()
 
@@ -67,9 +80,8 @@ class CMSCollection(Document):
 	) -> "CMSCollection":
 		"""Without a published field, the CMS adds one to the DocType."""
 		collection = frappe.new_doc(
-			SETTINGS_DOCTYPE,
-			collection=doctype,
-			is_mapped=1,
+			COLLECTION_DOCTYPE,
+			mapped_doctype=doctype,
 			label=label or doctype,
 			url=url,
 			slug_field=slug_field,
@@ -81,26 +93,30 @@ class CMSCollection(Document):
 	@staticmethod
 	def load(name: str) -> "CMSCollection":
 		"""A collection the user can read."""
-		collection = frappe.get_doc(SETTINGS_DOCTYPE, name)
+		collection = frappe.get_doc(COLLECTION_DOCTYPE, name)
 		collection.check_permission("read")
 		return collection
 
 	@staticmethod
 	def get_all() -> list["CMSCollection"]:
-		names = frappe.get_list(SETTINGS_DOCTYPE, pluck="name", order_by="label asc")
-		return [frappe.get_doc(SETTINGS_DOCTYPE, name) for name in names]
+		names = frappe.get_list(COLLECTION_DOCTYPE, pluck="name", order_by="label asc")
+		return [frappe.get_doc(COLLECTION_DOCTYPE, name) for name in names]
 
 	@staticmethod
 	def for_page(page) -> "CMSCollection | None":
-		name = frappe.db.get_value(SETTINGS_DOCTYPE, {"template_page": page.name})
-		return frappe.get_cached_doc(SETTINGS_DOCTYPE, name) if name else None
+		found = find_collection(page)
+		return frappe.get_cached_doc(COLLECTION_DOCTYPE, found.name) if found else None
+
+	@property
+	def is_mapped(self) -> bool:
+		return bool(self.mapped_doctype)
 
 	@property
 	def schema(self) -> OwnedSchema | MappedSchema:
 		if not self.is_mapped:
-			return OwnedSchema(self.collection)
+			return OwnedSchema(self.name)
 		fieldnames = [row.fieldname for row in self.public_fields]
-		return MappedSchema(self.collection, fieldnames, self.slug_field, self.published_field)
+		return MappedSchema(self.mapped_doctype, fieldnames, self.slug_field, self.published_field)
 
 	@property
 	def fields(self) -> list[dict]:
@@ -110,52 +126,41 @@ class CMSCollection(Document):
 		described = {key: field.get(key) for key in DESCRIBED_FIELD_KEYS}
 		if field.fieldtype == "Table MultiSelect":
 			described["links_to"] = MultiReference(field).links_to
-		elif field.fieldtype == "Link" and frappe.db.exists(SETTINGS_DOCTYPE, field.options):
+		elif field.fieldtype == "Link" and frappe.db.exists(COLLECTION_DOCTYPE, field.options):
 			described["links_to"] = field.options
 		return described
 
 	def entries(self, audience: str = "user") -> Entries:
 		"""`user` reads with the user's permissions. `visitor` reads published entries for pages, `preview` drafts too."""
-		return Entries(self.schema, get_reader(audience))
-
-	def get_entry_url(self, entry: dict) -> str | None:
-		"""None until the template page is published."""
-		if not entry.get("slug") or not frappe.db.get_value("Builder Page", self.template_page, "published"):
-			return None
-		return f"{self.url}/{entry['slug']}"
+		readers = {
+			"user": UserReader(),
+			"visitor": VisitorReader(include_drafts=False),
+			"preview": VisitorReader(include_drafts=True),
+		}
+		if audience not in readers:
+			frappe.throw(_("Unknown audience {0}.").format(audience))
+		return Entries(self.schema, readers[audience])
 
 	def update_fields(self, add=(), change=(), remove=()) -> None:
 		self.check_permission("write")
 		self.schema.update_fields(list(add), list(change), list(remove))
 
 	def describe(self) -> dict:
-		keys = (
-			"name",
-			"label",
-			"collection",
-			"is_mapped",
-			"url",
-			"template_page",
-			"slug_field",
-			"published_field",
-		)
-		return {**{key: self.get(key) for key in keys}, "fields": self.fields}
+		described = {key: self.get(key) for key in DESCRIBED_KEYS}
+		return {**described, "is_mapped": self.is_mapped, "fields": self.fields}
 
 	def before_insert(self):
 		if self.is_mapped:
 			CMSAccess().assert_manager()
 			self.schema.validate()
-			if self.published_field:
-				self.schema.validate_published_field()
-			return
-		self.collection = f"{PREFIX}{(self.label or '').strip()}"
-		self.slug_field, self.published_field = "slug", "published"
-		if frappe.db.exists("DocType", self.collection):
-			frappe.throw(_("A DocType called {0} already exists.").format(self.collection))
-		self.schema.read_new_fields(self.flags.fields or [], taken=())
+		else:
+			self.slug_field, self.published_field = "slug", "published"
+			self.schema.read_new_fields(self.flags.fields or [], taken=())
 
 	def autoname(self):
-		self.name = self.collection
+		self.name = self.mapped_doctype or f"{PREFIX}{(self.label or '').strip()}"
+		if not self.is_mapped and frappe.db.exists("DocType", self.name):
+			frappe.throw(_("A DocType called {0} already exists.").format(self.name))
 
 	def validate(self):
 		self.url = normalize_url(self.url or self.label)

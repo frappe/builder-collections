@@ -3,7 +3,7 @@
 import frappe
 from frappe import _
 
-from builder_cms.collections.schema import SETTINGS_DOCTYPE
+from builder_cms.collections.schema import COLLECTION_DOCTYPE
 
 PAGE_DOCTYPE = "Builder Page"
 
@@ -33,21 +33,26 @@ def delete_template_page(name: str) -> None:
 	page.delete(ignore_permissions=True)
 
 
-def get_collection_label(page) -> str | None:
-	return frappe.db.get_value(SETTINGS_DOCTYPE, {"template_page": page.name}, "label")
+def find_collection(page) -> frappe._dict | None:
+	"""The `name` and `label` of the collection whose template page this is."""
+	return frappe.db.get_value(
+		COLLECTION_DOCTYPE, {"template_page": page.name}, ["name", "label"], as_dict=True
+	)
 
 
 def guard_route(page, method: str | None = None) -> None:
 	"""A `Builder Page` validate hook."""
 	if page.flags.changed_by_collection or page.is_new() or not page.has_value_changed("route"):
 		return
-	if label := get_collection_label(page):
-		frappe.throw(_("This page shows the entries of {0}. Change its URL in the collection.").format(label))
+	if collection := find_collection(page):
+		message = _("This page shows the entries of {0}. Change its URL in the collection.")
+		frappe.throw(message.format(collection.label))
 
 
 def guard_delete(page, method: str | None = None) -> None:
 	"""A `Builder Page` on_trash hook."""
 	if page.flags.changed_by_collection:
 		return
-	if label := get_collection_label(page):
-		frappe.throw(_("This page shows the entries of {0}. Delete the collection instead.").format(label))
+	if collection := find_collection(page):
+		message = _("This page shows the entries of {0}. Delete the collection instead.")
+		frappe.throw(message.format(collection.label))

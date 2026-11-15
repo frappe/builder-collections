@@ -14,6 +14,8 @@ class TestCollection(CMSTestCase):
 		fieldnames = [field["fieldname"] for field in collection.fields]
 		page = frappe.get_doc("Builder Page", collection.template_page)
 		self.assertEqual(fieldnames, ["title", "slug", "published", "body"])
+		self.assertEqual((collection.name, collection.is_mapped), (f"CMS {collection.label}", False))
+		self.assertTrue(frappe.db.exists("DocType", collection.name))
 		self.assertEqual(collection.url, "/" + collection.label.lower().replace(" ", "-"))
 		self.assertEqual((page.route, page.published), (f"{collection.url.strip('/')}/:slug", 0))
 

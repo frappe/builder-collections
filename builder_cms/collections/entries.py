@@ -57,12 +57,10 @@ class Entries:
 		if not frappe.db.exists(self.doctype, name):
 			raise frappe.DoesNotExistError(_("{0} {1} not found.").format(self.doctype, name))
 		document = self.reader.get_doc(self.doctype, name)
-		if not self.reader.include_drafts and not self.is_published(document):
+		published = self.schema.published_field
+		if not self.reader.include_drafts and published and not document.get(published):
 			raise frappe.DoesNotExistError(_("{0} {1} not found.").format(self.doctype, name))
 		return self.read(document)
-
-	def is_published(self, document) -> bool:
-		return not self.schema.published_field or bool(document.get(self.schema.published_field))
 
 	def read(self, document) -> dict:
 		row = {field.fieldname: document.get(field.fieldname) for field in self.schema.fields}
