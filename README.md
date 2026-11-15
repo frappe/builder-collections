@@ -1,32 +1,41 @@
 ### Builder CMS
 
-Content collections for Frappe Builder pages
+Content collections for Frappe Builder pages.
+
+A collection holds entries, such as blog posts. Each collection has one template page in Builder, at the collection URL followed by the entry's slug, such as `/blog/hello-world`. The page reads its entry as `builder_cms.entry.<field>`.
+
+### Collections
+
+- An **owned** collection makes its own DocType, with `title`, `slug`, and `published`, plus the fields you add.
+- A **mapped** collection reads an existing DocType. You choose the fields that pages may show, and you edit its records in Desk.
+
+The collection makes its template page and owns its URL. Change the URL in the collection. Builder refuses a route change or a delete on that page.
+
+### Pages
+
+- The live site shows published entries only. An address with no published entry gives a 404 page.
+- The editor and Preview show drafts too. A template page with no slug in the editor shows the newest entry.
+
+### Access
+
+A System Manager or a Website Manager sets the CMS roles. These roles create collections and use every owned collection.
+
+### Requirements
+
+The `builder` app on the `app-plugins` branch or later, which has the `builder_page_data` hook.
 
 ### Installation
 
-You can install this app using the [bench](https://github.com/frappe/bench) CLI:
-
 ```bash
-cd $PATH_TO_YOUR_BENCH
-bench get-app $URL_OF_THIS_REPO --branch develop
+bench get-app https://github.com/stravo1/builder-cms --branch develop
 bench install-app builder_cms
 ```
 
-### Contributing
-
-This app uses `pre-commit` for code formatting and linting. Please [install pre-commit](https://pre-commit.com/#installation) and enable it for this repository:
+### Tests
 
 ```bash
-cd apps/builder_cms
-pre-commit install
+bench --site <site> run-tests --app builder_cms
 ```
-
-Pre-commit is configured to use the following tools for checking and formatting your code:
-
-- ruff
-- eslint
-- prettier
-- pyupgrade
 
 ### License
 

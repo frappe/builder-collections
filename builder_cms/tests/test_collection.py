@@ -1,0 +1,83 @@
+# Copyright (c) 2026, stravo1 and contributors
+# For license information, please see license.txt
+
+import frappe
+
+from builder_cms.builder_cms.doctype.cms_collection.cms_collection import CMSCollection as Collection
+from builder_cms.tests.fixtures import OUTSIDER, CMSTestCase
+
+
+class TestCollection(CMSTestCase):
+	def test_a_collection_makes_its_doctype_and_an_unpublished_template_page(self):
+		collection = self.make_collection([{"label": "Body", "fieldtype": "Text Editor"}])
+
+		fieldnames = [field["fieldname"] for field in collection.fields]
+		page = frappe.get_doc("Builder Page", collection.template_page)
+		self.assertEqual(fieldnames, ["title", "slug", "published", "body"])
+		self.assertEqual(collection.url, "/" + collection.label.lower().replace(" ", "-"))
+		self.assertEqual((page.route, page.published), (f"{collection.url.strip('/')}/:slug", 0))
+
+	def test_a_new_url_moves_the_template_page(self):
+		collection = self.make_collection(url="Blog Posts")
+
+		collection.url = "/news/"
+		collection.save()
+
+		self.assertEqual(collection.url, "/news")
+		self.assertEqual(frappe.db.get_value("Builder Page", collection.template_page, "route"), "news/:slug")
+
+	def test_the_template_page_keeps_its_route_and_stays(self):
+		page = frappe.get_doc("Builder Page", self.make_collection().template_page)
+		frappe.set_user("Administrator")
+
+		page.route = "elsewhere/:slug"
+		with self.assertRaises(frappe.ValidationError):
+			page.save()
+		with self.assertRaises(frappe.ValidationError):
+			frappe.delete_doc("Builder Page", page.name)
+
+	def test_deleting_a_collection_drops_its_doctype_and_page(self):
+		collection = self.make_collection()
+		page = collection.template_page
+
+		self.delete_collection(collection.name)
+
+		self.assertFalse(frappe.db.exists("DocType", collection.name))
+		self.assertFalse(frappe.db.exists("Builder Page", page))
+
+	def test_fields_are_added_changed_and_removed(self):
+		collection = self.make_collection([{"label": "Teaser", "fieldtype": "Small Text"}])
+
+		collection.update_fields(
+			add=[{"label": "Featured", "fieldtype": "Check"}],
+			change=[{"fieldname": "teaser", "label": "Summary", "reqd": 1}],
+		)
+		collection.update_fields(remove=["featured"])
+
+		fields = {field["fieldname"]: field for field in collection.fields}
+		self.assertEqual((fields["teaser"]["label"], fields["teaser"]["reqd"]), ("Summary", 1))
+		self.assertNotIn("featured", fields)
+		self.assertFalse(frappe.db.has_column(collection.name, "featured"))
+
+	def test_a_type_change_and_a_standard_field_removal_are_refused(self):
+		collection = self.make_collection([{"label": "Count", "fieldtype": "Int"}])
+
+		with self.assertRaises(frappe.ValidationError):
+			collection.update_fields(change=[{"fieldname": "count", "fieldtype": "Data"}])
+		with self.assertRaises(frappe.ValidationError):
+			collection.update_fields(remove=["slug"])
+
+	def test_a_second_collection_with_the_same_label_is_refused(self):
+		collection = self.make_collection()
+
+		with self.assertRaises(frappe.ValidationError):
+			Collection.create(collection.label)
+
+	def test_an_outsider_cannot_create_or_read(self):
+		collection = self.make_collection()
+		frappe.set_user(OUTSIDER)
+
+		with self.assertRaises(frappe.PermissionError):
+			Collection.create("Outsider")
+		with self.assertRaises(frappe.PermissionError):
+			Collection.load(collection.name)

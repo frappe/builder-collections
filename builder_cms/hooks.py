@@ -5,6 +5,35 @@ app_description = "Content collections for Frappe Builder pages"
 app_email = "mail.sntn.dev@gmail.com"
 app_license = "mit"
 
+required_apps = ["builder"]
+
+add_to_apps_screen = [
+	{
+		"name": "builder_cms",
+		"logo": "/assets/builder_cms/cms.svg",
+		"title": "Builder CMS",
+		"route": "/app/cms-collection",
+		"has_permission": "builder_cms.collections.access.has_app_permission",
+	}
+]
+
+builder_page_data = ["builder_cms.collections.page_data.get_page_data"]
+
+doc_events = {
+	"*": {
+		"on_update": "builder_cms.collections.website_cache.clear_entry_pages",
+		"on_trash": "builder_cms.collections.website_cache.clear_entry_pages",
+	},
+	"Builder Page": {
+		"validate": "builder_cms.collections.template_page.guard_route",
+		"on_trash": "builder_cms.collections.template_page.guard_delete",
+	},
+	"Custom DocPerm": {
+		"on_update": "builder_cms.collections.access.sync_all_collections",
+		"after_delete": "builder_cms.collections.access.sync_all_collections",
+	},
+}
+
 # Send non-GET requests for this app's endpoints as native `application/json`
 # bodies instead of form-encoded, per-key JSON-stringified values.
 use_json_request_body = True
@@ -306,4 +335,3 @@ require_type_annotated_api_methods = True
 # ------------
 # List of apps whose translatable strings should be excluded from this app's translations.
 # ignore_translatable_strings_from = []
-

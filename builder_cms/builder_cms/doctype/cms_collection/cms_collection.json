@@ -1,0 +1,123 @@
+{
+ "actions": [],
+ "creation": "2026-11-15 20:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "label",
+  "collection",
+  "is_mapped",
+  "column_break_url",
+  "url",
+  "template_page",
+  "mapping_section",
+  "slug_field",
+  "published_field",
+  "public_fields"
+ ],
+ "fields": [
+  {
+   "fieldname": "label",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Label",
+   "reqd": 1
+  },
+  {
+   "description": "The DocType that holds the entries.",
+   "fieldname": "collection",
+   "fieldtype": "Data",
+   "label": "Collection",
+   "read_only": 1,
+   "unique": 1
+  },
+  {
+   "default": "0",
+   "fieldname": "is_mapped",
+   "fieldtype": "Check",
+   "label": "Is Mapped",
+   "read_only": 1,
+   "set_only_once": 1
+  },
+  {
+   "fieldname": "column_break_url",
+   "fieldtype": "Column Break"
+  },
+  {
+   "description": "Each entry's page is this URL followed by its slug.",
+   "fieldname": "url",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "URL"
+  },
+  {
+   "fieldname": "template_page",
+   "fieldtype": "Link",
+   "label": "Template Page",
+   "options": "Builder Page",
+   "read_only": 1,
+   "unique": 1
+  },
+  {
+   "depends_on": "is_mapped",
+   "fieldname": "mapping_section",
+   "fieldtype": "Section Break",
+   "label": "Mapping"
+  },
+  {
+   "fieldname": "slug_field",
+   "fieldtype": "Data",
+   "label": "Slug Field",
+   "read_only": 1
+  },
+  {
+   "fieldname": "published_field",
+   "fieldtype": "Data",
+   "label": "Published Field",
+   "read_only": 1
+  },
+  {
+   "description": "The fields of a mapped DocType that pages may show.",
+   "fieldname": "public_fields",
+   "fieldtype": "Table",
+   "label": "Public Fields",
+   "options": "CMS Collection Field"
+  }
+ ],
+ "links": [],
+ "modified": "2026-11-15 20:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Builder CMS",
+ "name": "CMS Collection",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Website Manager",
+   "share": 1,
+   "write": 1
+  }
+ ],
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "title_field": "label"
+}

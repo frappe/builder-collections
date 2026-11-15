@@ -1,0 +1,65 @@
+# Copyright (c) 2026, stravo1 and contributors
+# For license information, please see license.txt
+
+import frappe
+
+from builder_cms.builder_cms.doctype.cms_collection.cms_collection import CMSCollection as Collection
+from builder_cms.collections.schema import PUBLISHED_CUSTOM_FIELD
+from builder_cms.tests.fixtures import CMSTestCase
+
+
+class TestMappedCollection(CMSTestCase):
+	def setUp(self):
+		super().setUp()
+		frappe.set_user("Administrator")
+		self.collection = Collection.map(
+			"ToDo", ["description", "priority"], slug_field="name", label="Tasks"
+		)
+		self.addCleanup(self.delete_collection, self.collection.name)
+		self.live = frappe.get_doc(
+			{"doctype": "ToDo", "description": "Live", PUBLISHED_CUSTOM_FIELD: 1}
+		).insert()
+		self.hidden = frappe.get_doc({"doctype": "ToDo", "description": "Hidden"}).insert()
+
+	def test_mapping_adds_a_published_field_and_a_template_page(self):
+		self.assertEqual(self.collection.published_field, PUBLISHED_CUSTOM_FIELD)
+		self.assertTrue(frappe.db.exists("Builder Page", self.collection.template_page))
+		self.assertCountEqual(
+			[field["fieldname"] for field in self.collection.fields], ["description", "priority"]
+		)
+
+	def test_pages_see_published_records_and_public_fields_only(self):
+		visitor = self.collection.entries("visitor")
+
+		[entry] = visitor.query(fields=["description"], filters={"slug": self.live.name})
+		self.assertEqual((entry["description"], entry["published"]), ("Live", 1))
+		self.assertNotIn("status", visitor.get(self.live.name))
+		self.assertEqual(visitor.query(filters={"slug": self.hidden.name}), [])
+		with self.assertRaises(frappe.ValidationError):
+			visitor.query(fields=["status"])
+
+	def test_records_and_fields_change_in_desk_only(self):
+		with self.assertRaises(frappe.ValidationError):
+			self.collection.entries().save({"name": self.live.name, "description": "Changed"})
+		with self.assertRaises(frappe.ValidationError):
+			self.collection.update_fields(add=[{"label": "Extra", "fieldtype": "Data"}])
+
+	def test_deleting_keeps_the_records_and_removes_the_published_field(self):
+		self.delete_collection(self.collection.name)
+
+		self.assertTrue(frappe.db.exists("ToDo", self.live.name))
+		self.assertFalse(
+			frappe.db.exists("Custom Field", {"dt": "ToDo", "fieldname": PUBLISHED_CUSTOM_FIELD})
+		)
+
+
+class TestMappingRules(CMSTestCase):
+	def test_a_slug_field_that_is_not_unique_is_refused(self):
+		frappe.set_user("Administrator")
+
+		with self.assertRaises(frappe.ValidationError):
+			Collection.map("ToDo", ["description"], slug_field="status")
+
+	def test_only_a_manager_maps(self):
+		with self.assertRaises(frappe.PermissionError):
+			Collection.map("ToDo", ["description"], slug_field="name")
