@@ -10,7 +10,7 @@ does not use this module.
 
 import frappe
 
-from builder_cms.collections.query import STANDARD_KEYS, EntryQuery
+from builder_cms.collections.query import STANDARD_KEYS, to_frappe_query
 from builder_cms.collections.references import get_multi_references
 from builder_cms.collections.registry import get_collection_doctype, is_collection
 
@@ -29,8 +29,8 @@ class PageEntries:
 		page_length: int = 20,
 	) -> list[dict]:
 		"""Each entry has name, title, slug, published, and modified, plus the fields asked for."""
-		frappe_query = EntryQuery(self.schema).to_frappe_query(
-			fields, filters, order_by, start, page_length, published_only=not self.include_drafts
+		frappe_query = to_frappe_query(
+			self.schema, fields, filters, order_by, start, page_length, published_only=not self.include_drafts
 		)
 		rows = frappe.get_all(self.schema.doctype, **frappe_query)
 		# to_frappe_query refused any field the collection does not have

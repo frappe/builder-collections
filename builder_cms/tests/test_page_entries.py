@@ -3,7 +3,7 @@
 
 import frappe
 
-from builder_cms.collections.query import EntryQuery
+from builder_cms.collections.query import to_frappe_query
 from builder_cms.tests.fixtures import CMSTestCase, make_entry
 
 
@@ -20,8 +20,8 @@ class TestPageEntries(CMSTestCase):
 		self.entries = self.collection.page_entries(include_drafts=True)
 
 	def test_a_page_query_becomes_a_frappe_query(self):
-		frappe_query = EntryQuery(self.collection.schema).to_frappe_query(
-			fields=["views"], filters={"slug": "hello-world"}, order_by="views desc"
+		frappe_query = to_frappe_query(
+			self.collection.schema, fields=["views"], filters={"slug": "hello-world"}, order_by="views desc"
 		)
 
 		self.assertEqual(
