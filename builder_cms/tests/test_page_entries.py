@@ -3,6 +3,7 @@
 
 import frappe
 
+from builder_cms.collections.page_entries import query_page_entries
 from builder_cms.collections.query import to_frappe_query
 from builder_cms.tests.fixtures import CMSTestCase, make_entry
 
@@ -17,7 +18,9 @@ class TestPageEntries(CMSTestCase):
 		make_entry(name, title="Hello World", slug="hello-world", body="<p>Hi</p>", views=5, published=1)
 		make_entry(name, title="Second Post", slug="second-post", views=50, published=1)
 		make_entry(name, title="Draft Post", slug="draft-post", views=500)
-		self.entries = self.collection.page_entries(include_drafts=True)
+
+	def query(self, **kwargs) -> list[dict]:
+		return query_page_entries(self.collection.schema, include_drafts=True, **kwargs)
 
 	def test_a_page_query_becomes_a_frappe_query(self):
 		frappe_query = to_frappe_query(
@@ -36,17 +39,17 @@ class TestPageEntries(CMSTestCase):
 		)
 
 	def test_an_entry_has_the_standard_keys(self):
-		[entry] = self.entries.query(filters={"slug": "hello-world"})
+		[entry] = self.query(filters={"slug": "hello-world"})
 
 		self.assertEqual((entry["title"], entry["published"]), ("Hello World", 1))
 		self.assertEqual(set(entry), {"name", "title", "slug", "published", "modified"})
 
 	def test_query_takes_fields_operators_and_order(self):
-		rows = self.entries.query(fields=["views"], filters=[["views", ">", 10]], order_by="views asc")
+		rows = self.query(fields=["views"], filters=[["views", ">", 10]], order_by="views asc")
 
 		self.assertEqual([row["views"] for row in rows], [50, 500])
-		self.assertEqual(len(self.entries.query(filters=[["title", "like", "%Post"]])), 2)
-		self.assertEqual(len(self.entries.query(filters=[["slug", "in", ["hello-world", "second-post"]]])), 2)
+		self.assertEqual(len(self.query(filters=[["title", "like", "%Post"]])), 2)
+		self.assertEqual(len(self.query(filters=[["slug", "in", ["hello-world", "second-post"]]])), 2)
 
 	def test_unknown_fields_operators_and_page_lengths_are_refused(self):
 		for query in (
@@ -57,14 +60,12 @@ class TestPageEntries(CMSTestCase):
 			{"page_length": 500},
 		):
 			with self.subTest(query=query), self.assertRaises(frappe.ValidationError):
-				self.entries.query(**query)
+				self.query(**query)
 
 	def test_a_page_sees_published_entries_unless_drafts_are_asked_for(self):
-		page = self.collection.page_entries()
-
-		self.assertEqual(len(page.query()), 2)
-		self.assertEqual(page.query(filters={"published": 0}), [])
-		self.assertEqual(len(self.entries.query()), 3)
+		self.assertEqual(len(query_page_entries(self.collection.schema)), 2)
+		self.assertEqual(query_page_entries(self.collection.schema, filters={"published": 0}), [])
+		self.assertEqual(len(self.query()), 3)
 
 	def test_an_entry_needs_a_slug(self):
 		with self.assertRaises(frappe.MandatoryError):
@@ -85,7 +86,7 @@ class TestReferences(CMSTestCase):
 			posts.name, title="Hello", slug="hello", topic=news, tags=[{"entry": news}, {"entry": tech}]
 		)
 
-		[entry] = posts.page_entries(include_drafts=True).query(fields=["topic", "tags"])
+		[entry] = query_page_entries(posts.schema, include_drafts=True, fields=["topic", "tags"])
 
 		self.assertEqual((entry["topic"], entry["tags"]), (news, [news, tech]))
 		self.assertEqual(
@@ -105,8 +106,8 @@ class TestReferences(CMSTestCase):
 		tag_rows = [{"entry": live}, {"entry": draft}]
 		make_entry(posts.name, title="Hello", slug="hello", published=1, topic=draft, tags=tag_rows)
 
-		[page] = posts.page_entries().query(fields=["topic", "tags"])
-		[editor] = posts.page_entries(include_drafts=True).query(fields=["topic", "tags"])
+		[page] = query_page_entries(posts.schema, fields=["topic", "tags"])
+		[editor] = query_page_entries(posts.schema, include_drafts=True, fields=["topic", "tags"])
 
 		self.assertEqual((page["topic"], page["tags"]), (None, [live]))
 		self.assertEqual((editor["topic"], editor["tags"]), (draft, [live, draft]))

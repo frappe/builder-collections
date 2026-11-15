@@ -3,6 +3,7 @@
 import frappe
 from frappe import _
 
+from builder_cms.collections.page_entries import query_page_entries
 from builder_cms.collections.registry import get_collection_for_page
 
 
@@ -24,8 +25,8 @@ def get_entries(collection, slug: str | None, in_editor: bool) -> list[dict]:
 		return []
 	fields = [field["fieldname"] for field in collection.fields]
 	filters = {"slug": slug} if slug else None
-	return collection.page_entries(include_drafts=in_editor).query(
-		fields=fields, filters=filters, page_length=1
+	return query_page_entries(
+		collection.schema, fields=fields, filters=filters, page_length=1, include_drafts=in_editor
 	)
 
 

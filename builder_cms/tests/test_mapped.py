@@ -4,6 +4,7 @@
 import frappe
 
 from builder_cms.builder_cms.doctype.cms_mapped_collection.cms_mapped_collection import CMSMappedCollection
+from builder_cms.collections.page_entries import query_page_entries
 from builder_cms.collections.registry import get_collection
 from builder_cms.collections.schema import PUBLISHED_CUSTOM_FIELD
 from builder_cms.tests.fixtures import EDITOR, CMSTestCase
@@ -31,16 +32,16 @@ class TestMappedCollection(CMSTestCase):
 		)
 
 	def test_pages_see_published_records_and_mapped_fields_only(self):
-		visitor = self.collection.page_entries()
-
-		[entry] = visitor.query(fields=["description"], filters={"slug": self.live.name})
+		[entry] = query_page_entries(
+			self.collection.schema, fields=["description"], filters={"slug": self.live.name}
+		)
 		self.assertEqual((entry["description"], entry["published"]), ("Live", 1))
 		self.assertEqual((entry["name"], entry["slug"]), (self.live.name, self.live.name))
 		self.assertNotIn("status", entry)
 		self.assertNotIn(PUBLISHED_CUSTOM_FIELD, entry)
-		self.assertEqual(visitor.query(filters={"slug": self.hidden.name}), [])
+		self.assertEqual(query_page_entries(self.collection.schema, filters={"slug": self.hidden.name}), [])
 		with self.assertRaises(frappe.ValidationError):
-			visitor.query(fields=["status"])
+			query_page_entries(self.collection.schema, fields=["status"])
 
 	def test_fields_change_in_desk_only(self):
 		with self.assertRaises(frappe.ValidationError):
