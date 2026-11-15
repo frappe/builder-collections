@@ -74,3 +74,22 @@ class TestReferences(CMSTestCase):
 		self.assertEqual(
 			{field["fieldname"]: field.get("links_to") for field in posts.fields}["tags"], tags.name
 		)
+
+	def test_a_page_never_sees_a_draft_reference(self):
+		tags = self.make_collection()
+		live = make_entry(tags.name, title="News", slug="news", published=1)
+		draft = make_entry(tags.name, title="Secret", slug="secret")
+		posts = self.make_collection(
+			[
+				{"label": "Topic", "fieldtype": "Link", "options": tags.name},
+				{"label": "Tags", "fieldtype": "Table MultiSelect", "options": tags.name},
+			]
+		)
+		tag_rows = [{"entry": live}, {"entry": draft}]
+		make_entry(posts.name, title="Hello", slug="hello", published=1, topic=draft, tags=tag_rows)
+
+		[page] = posts.page_entries().query(fields=["topic", "tags"])
+		[editor] = posts.page_entries(include_drafts=True).query(fields=["topic", "tags"])
+
+		self.assertEqual((page["topic"], page["tags"]), (None, [live]))
+		self.assertEqual((editor["topic"], editor["tags"]), (draft, [live, draft]))
