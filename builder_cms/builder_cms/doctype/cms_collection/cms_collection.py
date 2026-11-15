@@ -38,7 +38,7 @@ class CMSCollection(CollectionBase):
 		return OwnedSchema(self.name)
 
 	def before_insert(self):
-		self.schema.read_new_fields(self.flags.fields or [], taken=())
+		self.schema.get_new_field_rows(self.flags.fields or [], taken=())
 
 	def autoname(self):
 		self.name = f"{PREFIX}{(self.label or '').strip()}"

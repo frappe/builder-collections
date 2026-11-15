@@ -30,7 +30,7 @@ class EntryQuery:
 			frappe.throw(_("{0} is not a field of this collection.").format(key))
 		return column
 
-	def read_fields(self, fields: list[str] | None, references: dict) -> list[str]:
+	def get_extra_fields(self, fields: list[str] | None, references: dict) -> list[str]:
 		public = self.columns | set(references)
 		unknown = set(fields or ()) - public - set(STANDARD_KEYS)
 		if unknown:
@@ -43,36 +43,35 @@ class EntryQuery:
 		children = [references[field].child_query for field in fields if field in references]
 		return [*dict.fromkeys([*standard, *columns]), *children]
 
-	def read_filters(self, filters: dict | list | None, published_only: bool) -> list[list]:
+	def get_conditions(self, filters: dict | list | None, published_only: bool) -> list[list]:
 		rows = filters.items() if isinstance(filters, dict) else (filters or ())
-		conditions = [self.read_condition(*self.split(row)) for row in rows]
+		conditions = [self.get_condition(*self.split_filter(row)) for row in rows]
 		if published_only and self.schema.published_field:
 			conditions.append([self.schema.published_field, "=", 1])
 		return conditions
 
-	def split(self, row) -> tuple:
+	def split_filter(self, row) -> tuple:
 		if len(row) == 2:
 			return row[0], "=", row[1]
 		if len(row) == 3:
 			return tuple(row)
 		frappe.throw(_("A filter is [field, operator, value]."))
 
-	def read_condition(self, key: str, operator: str, value) -> list:
+	def get_condition(self, key: str, operator: str, value) -> list:
 		if operator not in OPERATORS:
 			frappe.throw(_("Filters can use {0}.").format(", ".join(sorted(OPERATORS))))
 		return [self.to_column(key), operator, value]
 
-	def read_order_by(self, order_by: str) -> str:
+	def get_order_by(self, order_by: str) -> str:
 		key, _space, direction = order_by.strip().partition(" ")
 		direction = direction.strip().lower() or "asc"
 		if direction not in ("asc", "desc"):
 			frappe.throw(_("Sort by a field, then asc or desc."))
 		return f"{self.to_column(key)} {direction}"
 
-	def read_page_length(self, page_length: int) -> int:
+	def assert_page_length(self, page_length: int) -> None:
 		if not 0 < page_length <= MAX_PAGE_LENGTH:
 			frappe.throw(_("Ask for 1 to {0} entries at a time.").format(MAX_PAGE_LENGTH))
-		return page_length
 
 	def describe(self, row: dict) -> dict:
 		"""The standard keys under their CMS names, then the public fields."""

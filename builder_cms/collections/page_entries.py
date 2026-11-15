@@ -40,14 +40,15 @@ class PageEntries:
 	) -> list[dict]:
 		"""Each entry has name, title, slug, published, and modified, plus the fields asked for."""
 		references = self.references
-		wanted = self.entry_query.read_fields(fields, references)
+		wanted = self.entry_query.get_extra_fields(fields, references)
+		self.entry_query.assert_page_length(page_length)
 		rows = frappe.get_all(
 			self.doctype,
 			fields=self.entry_query.get_select(wanted, references),
-			filters=self.entry_query.read_filters(filters, published_only=not self.include_drafts),
-			order_by=self.entry_query.read_order_by(order_by),
+			filters=self.entry_query.get_conditions(filters, published_only=not self.include_drafts),
+			order_by=self.entry_query.get_order_by(order_by),
 			start=start,
-			page_length=self.entry_query.read_page_length(page_length),
+			page_length=page_length,
 		)
 		wanted_references = {name: references[name] for name in wanted if name in references}
 		entries = [self.describe(row, wanted_references) for row in rows]

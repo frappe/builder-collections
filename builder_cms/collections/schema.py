@@ -60,7 +60,7 @@ class OwnedSchema:
 		]
 
 	def create(self, fields: list[dict], roles: list[str]) -> None:
-		rows = self.read_new_fields(fields, taken=())
+		rows = self.get_new_field_rows(fields, taken=())
 		self.make_reference_tables(rows)
 		frappe.get_doc(
 			{
@@ -79,7 +79,7 @@ class OwnedSchema:
 		removed = [self.pop_field(document, fieldname) for fieldname in remove]
 		for row in change:
 			self.change_field(document, row)
-		rows = self.read_new_fields(add, taken=[row.fieldname for row in document.fields])
+		rows = self.get_new_field_rows(add, taken=[row.fieldname for row in document.fields])
 		self.make_reference_tables(rows)
 		for row in rows:
 			document.append("fields", row)
@@ -146,16 +146,16 @@ class OwnedSchema:
 		if holders:
 			frappe.throw(_("Remove the fields that link to it first, in {0}.").format(", ".join(holders)))
 
-	def read_new_fields(self, fields: list[dict], taken) -> list[dict]:
+	def get_new_field_rows(self, fields: list[dict], taken) -> list[dict]:
 		taken = {"name", *STANDARD_FIELDNAMES, *taken}
 		rows = []
 		for field in fields:
-			row = self.read_new_field(field, taken)
+			row = self.get_new_field_row(field, taken)
 			taken.add(row["fieldname"])
 			rows.append(row)
 		return rows
 
-	def read_new_field(self, field: dict, taken: set) -> dict:
+	def get_new_field_row(self, field: dict, taken: set) -> dict:
 		label = (field.get("label") or "").strip()
 		fieldname = slugify(label, "_")
 		if not fieldname or fieldname in taken:
@@ -169,10 +169,10 @@ class OwnedSchema:
 			"reqd": field.get("reqd", 0),
 		}
 		if row["fieldtype"] in REFERENCE_TYPES:
-			row["options"] = self.read_links_to(field.get("options"), label)
+			row["options"] = self.get_link_target(field.get("options"), label)
 		return row
 
-	def read_links_to(self, collection: str | None, label: str) -> str:
+	def get_link_target(self, collection: str | None, label: str) -> str:
 		if not is_collection(collection):
 			frappe.throw(_('Pick the collection that "{0}" links to.').format(label))
 		return collection
