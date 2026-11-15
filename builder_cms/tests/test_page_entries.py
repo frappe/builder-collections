@@ -56,7 +56,9 @@ class TestPageEntries(CMSTestCase):
 			{"fields": ["owner"]},
 			{"filters": [["owner", "=", "Administrator"]]},
 			{"filters": [["views", "is", "set"]]},
+			{"filters": [["views", ">", 1, 2]]},
 			{"order_by": "owner desc"},
+			{"order_by": "views sideways"},
 			{"page_length": 500},
 		):
 			with self.subTest(query=query), self.assertRaises(frappe.ValidationError):
