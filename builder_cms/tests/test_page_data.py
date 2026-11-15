@@ -4,6 +4,7 @@
 from unittest.mock import patch
 
 import frappe
+from frappe.utils import set_request
 from frappe.website.serve import get_response
 
 from builder_cms.collections.page_data import get_page_data
@@ -59,3 +60,16 @@ class TestPageData(CMSTestCase):
 		response = get_response(f"{self.collection.url}/no-such-entry")
 
 		self.assertEqual(response.status_code, 404)
+
+	def test_a_404_is_not_remembered_so_a_later_entry_shows(self):
+		frappe.set_user("Administrator")
+		self.page.flags.changed_by_collection = True
+		self.page.publish()
+		frappe.cache.delete_value("website_404")
+		frappe.set_user("Guest")
+
+		with patch.dict(frappe.conf, {"developer_mode": 0, "disable_website_cache": 0}):
+			set_request(method="GET", path=f"{self.collection.url}/later")
+			self.assertEqual(get_response().status_code, 404)
+
+		self.assertFalse(frappe.cache.hgetall("website_404"))

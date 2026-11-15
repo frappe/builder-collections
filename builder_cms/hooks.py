@@ -20,10 +20,6 @@ add_to_apps_screen = [
 builder_page_data = ["builder_cms.collections.page_data.get_page_data"]
 
 doc_events = {
-	"*": {
-		"on_update": "builder_cms.collections.website_cache.clear_entry_pages",
-		"on_trash": "builder_cms.collections.website_cache.clear_entry_pages",
-	},
 	"Builder Page": {
 		"validate": "builder_cms.collections.template_page.guard_route",
 		"on_trash": "builder_cms.collections.template_page.guard_delete",

@@ -11,7 +11,7 @@ from frappe.model.document import Document
 from builder_cms.collections.entries import Entries
 from builder_cms.collections.readers import UserReader, VisitorReader
 from builder_cms.collections.references import MultiReference
-from builder_cms.collections.registry import COLLECTION_DOCTYPES, forget_entry_doctypes, is_collection
+from builder_cms.collections.registry import COLLECTION_DOCTYPES, is_collection
 from builder_cms.collections.schema import slugify
 from builder_cms.collections.template_page import (
 	delete_template_page,
@@ -91,9 +91,6 @@ class CollectionBase(Document):
 		self.db_set("template_page", make_template_page(self.label, self.url))
 		self.make_schema()
 
-	def on_update(self):
-		forget_entry_doctypes()
-
 	def on_trash(self):
 		page = self.template_page
 		# Frappe refuses to delete a page that this row still links to
@@ -101,4 +98,3 @@ class CollectionBase(Document):
 		if page and frappe.db.exists("Builder Page", page):
 			delete_template_page(page)
 		self.schema.delete()
-		forget_entry_doctypes()

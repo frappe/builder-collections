@@ -9,7 +9,6 @@ from frappe import _
 COLLECTION_DOCTYPE = "CMS Collection"
 MAPPED_COLLECTION_DOCTYPE = "CMS Mapped Collection"
 COLLECTION_DOCTYPES = (COLLECTION_DOCTYPE, MAPPED_COLLECTION_DOCTYPE)
-ENTRY_DOCTYPES_CACHE_KEY = "builder_cms:entry_doctypes"
 
 
 def get_collection_doctype(name: str) -> str | None:
@@ -52,16 +51,3 @@ def find_collection(page) -> frappe._dict | None:
 def get_collection_for_page(page):
 	found = find_collection(page)
 	return frappe.get_cached_doc(found.doctype, found.name) if found else None
-
-
-def get_entry_doctypes() -> set[str]:
-	return frappe.cache.get_value(
-		ENTRY_DOCTYPES_CACHE_KEY,
-		generator=lambda: {
-			name for doctype in COLLECTION_DOCTYPES for name in frappe.get_all(doctype, pluck="name")
-		},
-	)
-
-
-def forget_entry_doctypes() -> None:
-	frappe.cache.delete_value(ENTRY_DOCTYPES_CACHE_KEY)
