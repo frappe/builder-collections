@@ -24,7 +24,7 @@ def get_entries(collection, slug: str | None, in_editor: bool) -> list[dict]:
 		return []
 	fields = [field["fieldname"] for field in collection.fields]
 	filters = {"slug": slug} if slug else None
-	return collection.entries("preview" if in_editor else "visitor").query(
+	return collection.page_entries(include_drafts=in_editor).query(
 		fields=fields, filters=filters, page_length=1
 	)
 

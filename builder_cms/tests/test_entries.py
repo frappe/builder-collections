@@ -52,18 +52,18 @@ class TestEntries(CMSTestCase):
 				self.entries.query(**query)
 
 	def test_a_visitor_sees_published_entries_only(self):
-		visitor = self.collection.entries("visitor")
+		visitor = self.collection.page_entries()
 		[draft] = self.entries.query(filters={"slug": "draft-post"})
 
 		self.assertEqual(len(visitor.query()), 2)
 		self.assertEqual(visitor.query(filters={"published": 0}), [])
 		with self.assertRaises(frappe.DoesNotExistError):
 			visitor.get(draft["name"])
-		self.assertEqual(len(self.collection.entries("preview").query()), 3)
+		self.assertEqual(len(self.collection.page_entries(include_drafts=True).query()), 3)
 
 	def test_a_visitor_cannot_write(self):
 		with self.assertRaises(frappe.PermissionError):
-			self.collection.entries("visitor").save({"title": "Refused"})
+			self.collection.page_entries().save({"title": "Refused"})
 
 	def test_an_outsider_cannot_read_as_a_user(self):
 		frappe.set_user(OUTSIDER)

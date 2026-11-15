@@ -31,7 +31,7 @@ class TestMappedCollection(CMSTestCase):
 		)
 
 	def test_pages_see_published_records_and_public_fields_only(self):
-		visitor = self.collection.entries("visitor")
+		visitor = self.collection.page_entries()
 
 		[entry] = visitor.query(fields=["description"], filters={"slug": self.live.name})
 		self.assertEqual((entry["description"], entry["published"]), ("Live", 1))
