@@ -2,24 +2,25 @@
 
 import frappe
 
-from builder_cms.builder_cms.doctype.cms_collection.cms_collection import CMSCollection as Collection
-from builder_cms.collections import access
+from builder_cms.builder_cms.doctype.cms_collection.cms_collection import CMSCollection
+from builder_cms.builder_cms.doctype.cms_mapped_collection.cms_mapped_collection import CMSMappedCollection
+from builder_cms.collections import access, lookup
 from builder_cms.collections.schema import has_value
 
 
 @frappe.whitelist()
 def get_collections() -> list[dict]:
-	return [collection.describe() for collection in Collection.get_all()]
+	return [collection.describe() for collection in lookup.get_collections()]
 
 
 @frappe.whitelist()
 def get_collection(collection: str) -> dict:
-	return Collection.load(collection).describe()
+	return lookup.get_collection(collection).describe()
 
 
 @frappe.whitelist(methods=["POST"])
 def create_collection(label: str, fields: list[dict] | None = None, url: str | None = None) -> dict:
-	return Collection.create(label, fields, url).describe()
+	return CMSCollection.create(label, fields, url).describe()
 
 
 @frappe.whitelist(methods=["POST"])
@@ -31,12 +32,12 @@ def map_doctype(
 	label: str | None = None,
 	url: str | None = None,
 ) -> dict:
-	return Collection.map(doctype, fields, slug_field, published_field, label, url).describe()
+	return CMSMappedCollection.map(doctype, fields, slug_field, published_field, label, url).describe()
 
 
 @frappe.whitelist(methods=["POST"])
 def update_collection(collection: str, label: str | None = None, url: str | None = None) -> dict:
-	document = Collection.load(collection)
+	document = lookup.get_collection(collection)
 	document.update({key: value for key, value in {"label": label, "url": url}.items() if value})
 	document.save()
 	return document.describe()
@@ -49,14 +50,14 @@ def update_fields(
 	change: list[dict] | None = None,
 	remove: list[str] | None = None,
 ) -> dict:
-	document = Collection.load(collection)
+	document = lookup.get_collection(collection)
 	document.update_fields(add or (), change or (), remove or ())
 	return document.describe()
 
 
 @frappe.whitelist(methods=["POST"])
 def delete_collection(collection: str) -> None:
-	Collection.load(collection).delete()
+	lookup.get_collection(collection).delete()
 
 
 @frappe.whitelist()
@@ -90,22 +91,22 @@ def query_entries(
 	start: int = 0,
 	page_length: int = 20,
 ) -> list[dict]:
-	return Collection.load(collection).entries().query(fields, filters, order_by, start, page_length)
+	return lookup.get_collection(collection).entries().query(fields, filters, order_by, start, page_length)
 
 
 @frappe.whitelist()
 def get_entry(collection: str, name: str) -> dict:
-	return Collection.load(collection).entries().get(name)
+	return lookup.get_collection(collection).entries().get(name)
 
 
 @frappe.whitelist(methods=["POST"])
 def save_entry(collection: str, entry: dict) -> dict:
-	return Collection.load(collection).entries().save(entry)
+	return lookup.get_collection(collection).entries().save(entry)
 
 
 @frappe.whitelist(methods=["POST"])
 def delete_entry(collection: str, name: str) -> None:
-	Collection.load(collection).entries().delete(name)
+	lookup.get_collection(collection).entries().delete(name)
 
 
 @frappe.whitelist()

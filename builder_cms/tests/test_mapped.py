@@ -3,16 +3,17 @@
 
 import frappe
 
-from builder_cms.builder_cms.doctype.cms_collection.cms_collection import CMSCollection as Collection
+from builder_cms.builder_cms.doctype.cms_mapped_collection.cms_mapped_collection import CMSMappedCollection
+from builder_cms.collections.lookup import get_collection
 from builder_cms.collections.schema import PUBLISHED_CUSTOM_FIELD
-from builder_cms.tests.fixtures import CMSTestCase
+from builder_cms.tests.fixtures import EDITOR, CMSTestCase
 
 
 class TestMappedCollection(CMSTestCase):
 	def setUp(self):
 		super().setUp()
 		frappe.set_user("Administrator")
-		self.collection = Collection.map(
+		self.collection = CMSMappedCollection.map(
 			"ToDo", ["description", "priority"], slug_field="name", label="Tasks"
 		)
 		self.addCleanup(self.delete_collection, self.collection.name)
@@ -59,8 +60,22 @@ class TestMappingRules(CMSTestCase):
 		frappe.set_user("Administrator")
 
 		with self.assertRaises(frappe.ValidationError):
-			Collection.map("ToDo", ["description"], slug_field="status")
+			CMSMappedCollection.map("ToDo", ["description"], slug_field="status")
 
-	def test_only_a_manager_maps(self):
+	def test_a_cms_role_reads_mapped_collections_but_only_a_manager_maps(self):
+		frappe.set_user("Administrator")
+		collection = CMSMappedCollection.map("ToDo", ["description"], slug_field="name")
+		self.addCleanup(self.delete_collection, collection.name)
+		frappe.set_user(EDITOR)
+
+		self.assertEqual(get_collection("ToDo").label, "ToDo")
 		with self.assertRaises(frappe.PermissionError):
-			Collection.map("ToDo", ["description"], slug_field="name")
+			CMSMappedCollection.map("Note", ["title"], slug_field="name")
+
+	def test_a_doctype_maps_once(self):
+		frappe.set_user("Administrator")
+		collection = CMSMappedCollection.map("ToDo", ["description"], slug_field="name")
+		self.addCleanup(self.delete_collection, collection.name)
+
+		with self.assertRaises((frappe.ValidationError, frappe.DuplicateEntryError)):
+			CMSMappedCollection.map("ToDo", ["description"], slug_field="name")

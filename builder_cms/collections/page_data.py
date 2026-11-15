@@ -3,11 +3,11 @@
 import frappe
 from frappe import _
 
-from builder_cms.builder_cms.doctype.cms_collection.cms_collection import CMSCollection
+from builder_cms.collections.lookup import get_collection_for_page
 
 
 def get_page_data(page) -> dict | None:
-	collection = CMSCollection.for_page(page)
+	collection = get_collection_for_page(page)
 	if not collection:
 		return None
 	in_editor = is_editor_request()

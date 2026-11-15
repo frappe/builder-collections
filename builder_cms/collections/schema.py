@@ -8,9 +8,10 @@ from frappe import _
 from frappe.model import no_value_fields
 from frappe.utils import get_table_name
 
+from builder_cms.collections.lookup import COLLECTION_DOCTYPES, is_collection
+
 MODULE = "Builder CMS"
 PREFIX = "CMS "
-COLLECTION_DOCTYPE = "CMS Collection"
 PUBLISHED_CUSTOM_FIELD = "cms_published"
 
 STANDARD_FIELDS = (
@@ -172,7 +173,7 @@ class OwnedSchema:
 		return row
 
 	def read_links_to(self, collection: str | None, label: str) -> str:
-		if not collection or not frappe.db.exists(COLLECTION_DOCTYPE, collection):
+		if not is_collection(collection):
 			frappe.throw(_('Pick the collection that "{0}" links to.').format(label))
 		return collection
 
@@ -221,7 +222,12 @@ class MappedSchema:
 
 	def validate(self) -> None:
 		meta = frappe.get_meta(self.doctype)
-		if self.doctype == COLLECTION_DOCTYPE or meta.istable or meta.issingle:
+		if (
+			self.doctype in COLLECTION_DOCTYPES
+			or is_collection(self.doctype)
+			or meta.istable
+			or meta.issingle
+		):
 			frappe.throw(_("{0} cannot be a collection.").format(self.doctype))
 		unknown = set(self.public_fieldnames) - {field.fieldname for field in meta.fields if has_value(field)}
 		if unknown:

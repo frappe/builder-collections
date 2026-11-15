@@ -3,7 +3,7 @@
 import frappe
 from frappe import _
 
-from builder_cms.collections.schema import COLLECTION_DOCTYPE
+from builder_cms.collections.lookup import find_collection
 
 PAGE_DOCTYPE = "Builder Page"
 
@@ -31,13 +31,6 @@ def delete_template_page(name: str) -> None:
 	page = frappe.get_doc(PAGE_DOCTYPE, name)
 	page.flags.changed_by_collection = True
 	page.delete(ignore_permissions=True)
-
-
-def find_collection(page) -> frappe._dict | None:
-	"""The `name` and `label` of the collection whose template page this is."""
-	return frappe.db.get_value(
-		COLLECTION_DOCTYPE, {"template_page": page.name}, ["name", "label"], as_dict=True
-	)
 
 
 def guard_route(page, method: str | None = None) -> None:

@@ -3,22 +3,15 @@
 import frappe
 from frappe.website.utils import clear_cache
 
-from builder_cms.collections.schema import COLLECTION_DOCTYPE
-
-CACHE_KEY = "builder_cms:collection_doctypes"
-
-
-def get_collection_doctypes() -> set[str]:
-	return frappe.cache.get_value(
-		CACHE_KEY, generator=lambda: set(frappe.get_all(COLLECTION_DOCTYPE, pluck="name"))
-	)
-
-
-def forget_collection_doctypes() -> None:
-	frappe.cache.delete_value(CACHE_KEY)
+from builder_cms.collections.lookup import get_entry_doctypes
 
 
 def clear_entry_pages(doc, method: str | None = None) -> None:
-	"""A `*` hook: entries change in the CMS, in Desk, and through the REST API."""
-	if doc.doctype in get_collection_doctypes():
+	"""A `*` hook: entries change in the CMS, in Desk, and through the REST API.
+
+	A migrate or an install clears every cache when it ends, and its tables may not exist yet.
+	"""
+	if frappe.flags.in_migrate or frappe.flags.in_install:
+		return
+	if doc.doctype in get_entry_doctypes():
 		clear_cache()

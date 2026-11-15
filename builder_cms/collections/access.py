@@ -8,7 +8,8 @@ import frappe
 from frappe import _
 from frappe.permissions import AUTOMATIC_ROLES, setup_custom_perms
 
-from builder_cms.collections.schema import COLLECTION_DOCTYPE, FULL_ACCESS
+from builder_cms.collections.lookup import COLLECTION_DOCTYPE, MAPPED_COLLECTION_DOCTYPE
+from builder_cms.collections.schema import FULL_ACCESS
 
 # they always have access, so no picker shows them
 FIXED_ROLES = ("System Manager", "Website Manager")
@@ -75,28 +76,23 @@ def set_cms_roles(roles: list[str]) -> list[str]:
 	setup_custom_perms(COLLECTION_DOCTYPE)
 	current = set(get_cms_roles())
 	for role in current - set(roles):
-		for name in frappe.get_all(
-			"Custom DocPerm", filters={"parent": COLLECTION_DOCTYPE, "role": role}, pluck="name"
-		):
-			frappe.delete_doc("Custom DocPerm", name, ignore_permissions=True, force=True)
+		remove_role(COLLECTION_DOCTYPE, role)
 	for role in set(roles) - current:
-		add_cms_role(role)
+		add_role(COLLECTION_DOCTYPE, role, FULL_ACCESS)
 	sync_all_collections()
 	return get_cms_roles()
 
 
-def add_cms_role(role: str) -> None:
-	frappe.get_doc(
-		{
-			"doctype": "Custom DocPerm",
-			"parent": COLLECTION_DOCTYPE,
-			"parenttype": "DocType",
-			"parentfield": "permissions",
-			"role": role,
-			"permlevel": 0,
-			**FULL_ACCESS,
-		}
-	).insert(ignore_permissions=True)
+def add_role(parent: str, role: str, access: dict) -> None:
+	row = {"parent": parent, "parenttype": "DocType", "parentfield": "permissions", "role": role}
+	frappe.get_doc({"doctype": "Custom DocPerm", "permlevel": 0, **row, **access}).insert(
+		ignore_permissions=True
+	)
+
+
+def remove_role(parent: str, role: str) -> None:
+	for name in frappe.get_all("Custom DocPerm", filters={"parent": parent, "role": role}, pluck="name"):
+		frappe.delete_doc("Custom DocPerm", name, ignore_permissions=True, force=True)
 
 
 def sync_all_collections(doc=None, method=None) -> None:
@@ -104,7 +100,18 @@ def sync_all_collections(doc=None, method=None) -> None:
 	if doc and doc.parent != COLLECTION_DOCTYPE:
 		return
 	roles = get_collection_roles()
-	for name in frappe.get_all(
-		COLLECTION_DOCTYPE, filters={"mapped_doctype": ["is", "not set"]}, pluck="name"
-	):
+	for name in frappe.get_all(COLLECTION_DOCTYPE, pluck="name"):
 		frappe.get_doc(COLLECTION_DOCTYPE, name).schema.set_roles(roles)
+	sync_mapped_collection_roles()
+
+
+def sync_mapped_collection_roles() -> None:
+	"""The CMS roles read mapped collections. Only a manager makes them, so the roles never get more."""
+	setup_custom_perms(MAPPED_COLLECTION_DOCTYPE)
+	wanted = set(get_cms_roles())
+	filters = {"parent": MAPPED_COLLECTION_DOCTYPE, "role": ["not in", FIXED_ROLES]}
+	current = set(frappe.get_all("Custom DocPerm", filters=filters, pluck="role"))
+	for role in current - wanted:
+		remove_role(MAPPED_COLLECTION_DOCTYPE, role)
+	for role in wanted - current:
+		add_role(MAPPED_COLLECTION_DOCTYPE, role, {"read": 1})

@@ -4,5 +4,5 @@
 from frappe.model.document import Document
 
 
-class CMSCollectionField(Document):
+class CMSMappedCollectionField(Document):
 	pass

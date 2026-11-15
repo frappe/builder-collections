@@ -5,14 +5,9 @@
  "engine": "InnoDB",
  "field_order": [
   "label",
-  "mapped_doctype",
   "column_break_url",
   "url",
-  "template_page",
-  "mapping_section",
-  "slug_field",
-  "published_field",
-  "public_fields"
+  "template_page"
  ],
  "fields": [
   {
@@ -21,14 +16,6 @@
    "in_list_view": 1,
    "label": "Label",
    "reqd": 1
-  },
-  {
-   "description": "An existing DocType whose records this collection shows. Empty when the CMS makes its own DocType.",
-   "fieldname": "mapped_doctype",
-   "fieldtype": "Link",
-   "label": "Mapped DocType",
-   "options": "DocType",
-   "set_only_once": 1
   },
   {
    "fieldname": "column_break_url",
@@ -48,35 +35,10 @@
    "options": "Builder Page",
    "read_only": 1,
    "unique": 1
-  },
-  {
-   "depends_on": "mapped_doctype",
-   "fieldname": "mapping_section",
-   "fieldtype": "Section Break",
-   "label": "Mapping"
-  },
-  {
-   "fieldname": "slug_field",
-   "fieldtype": "Data",
-   "label": "Slug Field",
-   "read_only": 1
-  },
-  {
-   "fieldname": "published_field",
-   "fieldtype": "Data",
-   "label": "Published Field",
-   "read_only": 1
-  },
-  {
-   "description": "The fields of a mapped DocType that pages may show.",
-   "fieldname": "public_fields",
-   "fieldtype": "Table",
-   "label": "Public Fields",
-   "options": "CMS Collection Field"
   }
  ],
  "links": [],
- "modified": "2026-11-15 22:00:00.000000",
+ "modified": "2026-11-16 10:00:00.000000",
  "modified_by": "Administrator",
  "module": "Builder CMS",
  "name": "CMS Collection",

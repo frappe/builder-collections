@@ -3,7 +3,8 @@
 
 import frappe
 
-from builder_cms.builder_cms.doctype.cms_collection.cms_collection import CMSCollection as Collection
+from builder_cms.builder_cms.doctype.cms_collection.cms_collection import CMSCollection
+from builder_cms.collections.lookup import get_collection
 from builder_cms.tests.fixtures import OUTSIDER, CMSTestCase
 
 
@@ -73,13 +74,13 @@ class TestCollection(CMSTestCase):
 		collection = self.make_collection()
 
 		with self.assertRaises(frappe.ValidationError):
-			Collection.create(collection.label)
+			CMSCollection.create(collection.label)
 
 	def test_an_outsider_cannot_create_or_read(self):
 		collection = self.make_collection()
 		frappe.set_user(OUTSIDER)
 
 		with self.assertRaises(frappe.PermissionError):
-			Collection.create("Outsider")
+			CMSCollection.create("Outsider")
 		with self.assertRaises(frappe.PermissionError):
-			Collection.load(collection.name)
+			get_collection(collection.name)
