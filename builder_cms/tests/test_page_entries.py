@@ -3,6 +3,7 @@
 
 import frappe
 
+from builder_cms.collections.query import EntryQuery
 from builder_cms.tests.fixtures import CMSTestCase, make_entry
 
 
@@ -17,6 +18,22 @@ class TestPageEntries(CMSTestCase):
 		make_entry(name, title="Second Post", slug="second-post", views=50, published=1)
 		make_entry(name, title="Draft Post", slug="draft-post", views=500)
 		self.entries = self.collection.page_entries(include_drafts=True)
+
+	def test_a_page_query_becomes_a_frappe_query(self):
+		frappe_query = EntryQuery(self.collection.schema).to_frappe_query(
+			fields=["views"], filters={"slug": "hello-world"}, order_by="views desc"
+		)
+
+		self.assertEqual(
+			frappe_query,
+			{
+				"fields": ["name", "modified", "title", "slug", "published", "views"],
+				"filters": [["slug", "=", "hello-world"], ["published", "=", 1]],
+				"order_by": "views desc",
+				"start": 0,
+				"page_length": 20,
+			},
+		)
 
 	def test_an_entry_has_the_standard_keys(self):
 		[entry] = self.entries.query(filters={"slug": "hello-world"})

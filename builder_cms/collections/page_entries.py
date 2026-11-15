@@ -10,8 +10,8 @@ does not use this module.
 
 import frappe
 
-from builder_cms.collections.query import EntryQuery
-from builder_cms.collections.references import MultiReference
+from builder_cms.collections.query import STANDARD_KEYS, EntryQuery
+from builder_cms.collections.references import get_multi_references
 from builder_cms.collections.registry import get_collection_doctype, is_collection
 
 
@@ -19,16 +19,6 @@ class PageEntries:
 	def __init__(self, schema, include_drafts: bool = False):
 		self.schema = schema
 		self.include_drafts = include_drafts
-		self.doctype = schema.doctype
-		self.entry_query = EntryQuery(schema)
-
-	@property
-	def references(self) -> dict[str, MultiReference]:
-		return {
-			field.fieldname: MultiReference(field)
-			for field in self.schema.fields
-			if field.fieldtype == "Table MultiSelect"
-		}
 
 	def query(
 		self,
@@ -39,36 +29,42 @@ class PageEntries:
 		page_length: int = 20,
 	) -> list[dict]:
 		"""Each entry has name, title, slug, published, and modified, plus the fields asked for."""
-		references = self.references
-		wanted = self.entry_query.get_extra_fields(fields, references)
-		self.entry_query.assert_page_length(page_length)
-		rows = frappe.get_all(
-			self.doctype,
-			fields=self.entry_query.get_select_fields(wanted, references),
-			filters=self.entry_query.get_conditions(filters, published_only=not self.include_drafts),
-			order_by=self.entry_query.get_order_by(order_by),
-			start=start,
-			page_length=page_length,
+		frappe_query = EntryQuery(self.schema).to_frappe_query(
+			fields, filters, order_by, start, page_length, published_only=not self.include_drafts
 		)
-		wanted_references = {name: references[name] for name in wanted if name in references}
-		entries = [self.describe(row, wanted_references) for row in rows]
+		rows = frappe.get_all(self.schema.doctype, **frappe_query)
+		# to_frappe_query refused any field the collection does not have
+		fields = [field for field in fields or () if field not in STANDARD_KEYS]
+		references = {
+			name: each for name, each in get_multi_references(self.schema).items() if name in fields
+		}
+		entries = [self.describe(row, fields, references) for row in rows]
 		if not self.include_drafts:
-			for fieldname, target in self.get_reference_targets(wanted, references).items():
+			for fieldname, target in self.get_reference_targets(fields, references).items():
 				hide_drafts(entries, fieldname, target)
 		return entries
 
-	def get_reference_targets(self, wanted: list[str], references: dict) -> dict[str, str]:
+	def describe(self, row: dict, fields: list[str], references: dict) -> dict:
+		"""The standard keys under their CMS names, the asked-for fields, and references as entry names."""
+		schema = self.schema
+		entry = {field: row.get(field) for field in fields if field not in references}
+		entry.update({name: each.to_names(row.get(name)) for name, each in references.items()})
+		entry.update(
+			name=row.get("name"),
+			modified=row.get("modified"),
+			title=row.get(schema.title_field),
+			slug=row.get(schema.slug_field),
+			published=row.get(schema.published_field),
+		)
+		return entry
+
+	def get_reference_targets(self, fields: list[str], references: dict) -> dict[str, str]:
 		"""The collection each asked-for reference points at, by fieldname."""
 		links = {field.fieldname: field.options for field in self.schema.fields if field.fieldtype == "Link"}
 		targets = {
-			name: references[name].links_to if name in references else links.get(name) for name in wanted
+			name: references[name].links_to if name in references else links.get(name) for name in fields
 		}
 		return {name: target for name, target in targets.items() if is_collection(target)}
-
-	def describe(self, row: dict, references: dict) -> dict:
-		entry = self.entry_query.describe(row)
-		entry.update({name: each.to_names(row.get(name)) for name, each in references.items()})
-		return entry
 
 
 def hide_drafts(entries: list[dict], fieldname: str, target: str) -> None:
@@ -80,11 +76,10 @@ def hide_drafts(entries: list[dict], fieldname: str, target: str) -> None:
 	published = get_published_names(target, names)
 	for entry in entries:
 		value = entry.get(fieldname)
-		entry[fieldname] = (
-			[name for name in value if name in published]
-			if isinstance(value, list)
-			else (value if value in published else None)
-		)
+		if isinstance(value, list):
+			entry[fieldname] = [name for name in value if name in published]
+		else:
+			entry[fieldname] = value if value in published else None
 
 
 def get_published_names(target: str, names: set[str]) -> set[str]:

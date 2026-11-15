@@ -28,3 +28,12 @@ class MultiReference:
 
 	def to_names(self, rows: list[dict] | None) -> list[str]:
 		return [row[self.link_field.fieldname] for row in rows or []]
+
+
+def get_multi_references(schema) -> dict[str, MultiReference]:
+	"""The collection's multi-reference fields, by fieldname. They have no column, only child rows."""
+	return {
+		field.fieldname: MultiReference(field)
+		for field in schema.fields
+		if field.fieldtype == "Table MultiSelect"
+	}
