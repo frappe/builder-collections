@@ -39,12 +39,3 @@ class TestAccess(CMSTestCase):
 
 		with self.assertRaises(frappe.ValidationError):
 			set_cms_roles(["Guest"])
-
-	def test_mapped_collection_read_rows_follow_the_cms_roles(self):
-		frappe.set_user("Administrator")
-		filters = {"parent": "CMS Mapped Collection", "role": EDITOR_ROLE}
-		frappe.db.delete("Custom DocPerm", filters)
-
-		set_cms_roles(get_cms_roles())
-
-		self.assertEqual(frappe.get_all("Custom DocPerm", filters=filters, pluck="read"), [1])

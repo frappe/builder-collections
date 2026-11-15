@@ -3,7 +3,6 @@
 import frappe
 
 from builder_cms.builder_cms.doctype.cms_collection.cms_collection import CMSCollection
-from builder_cms.builder_cms.doctype.cms_mapped_collection.cms_mapped_collection import CMSMappedCollection
 from builder_cms.collections import access, registry
 from builder_cms.collections.schema import has_value
 
@@ -38,7 +37,7 @@ def map_doctype(
 	label: str | None = None,
 	url: str | None = None,
 ) -> dict:
-	return CMSMappedCollection.map(doctype, fields, slug_field, published_field, label, url).describe()
+	return CMSCollection.map(doctype, fields, slug_field, published_field, label, url).describe()
 
 
 @frappe.whitelist(methods=["POST"])

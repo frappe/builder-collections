@@ -8,7 +8,7 @@ from frappe import _
 from frappe.model import no_value_fields
 from frappe.utils import get_table_name
 
-from builder_cms.collections.registry import COLLECTION_DOCTYPES, is_collection
+from builder_cms.collections.registry import COLLECTION_DOCTYPE, is_collection
 
 MODULE = "Builder CMS"
 PREFIX = "CMS "
@@ -222,12 +222,7 @@ class MappedSchema:
 
 	def validate(self) -> None:
 		meta = frappe.get_meta(self.doctype)
-		if (
-			self.doctype in COLLECTION_DOCTYPES
-			or is_collection(self.doctype)
-			or meta.istable
-			or meta.issingle
-		):
+		if self.doctype == COLLECTION_DOCTYPE or is_collection(self.doctype) or meta.istable or meta.issingle:
 			frappe.throw(_("{0} cannot be a collection.").format(self.doctype))
 		unknown = set(self.public_fieldnames) - {field.fieldname for field in meta.fields if has_value(field)}
 		if unknown:
