@@ -37,7 +37,7 @@ class EntryQuery:
 			frappe.throw(_("This collection has no fields {0}.").format(", ".join(sorted(unknown))))
 		return [field for field in fields or () if field not in STANDARD_KEYS]
 
-	def get_select(self, fields: list[str], references: dict) -> list:
+	def get_select_fields(self, fields: list[str], references: dict) -> list:
 		standard = [column for column in self.vocabulary.values() if column]
 		columns = [field for field in fields if field not in references]
 		children = [references[field].child_query for field in fields if field in references]

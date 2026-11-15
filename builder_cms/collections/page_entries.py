@@ -44,7 +44,7 @@ class PageEntries:
 		self.entry_query.assert_page_length(page_length)
 		rows = frappe.get_all(
 			self.doctype,
-			fields=self.entry_query.get_select(wanted, references),
+			fields=self.entry_query.get_select_fields(wanted, references),
 			filters=self.entry_query.get_conditions(filters, published_only=not self.include_drafts),
 			order_by=self.entry_query.get_order_by(order_by),
 			start=start,
