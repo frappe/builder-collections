@@ -35,7 +35,9 @@ class TestMappedCollection(CMSTestCase):
 
 		[entry] = visitor.query(fields=["description"], filters={"slug": self.live.name})
 		self.assertEqual((entry["description"], entry["published"]), ("Live", 1))
+		self.assertEqual((entry["name"], entry["slug"]), (self.live.name, self.live.name))
 		self.assertNotIn("status", entry)
+		self.assertNotIn(PUBLISHED_CUSTOM_FIELD, entry)
 		self.assertEqual(visitor.query(filters={"slug": self.hidden.name}), [])
 		with self.assertRaises(frappe.ValidationError):
 			visitor.query(fields=["status"])

@@ -32,31 +32,20 @@ class PageEntries:
 		frappe_query = to_frappe_query(
 			self.schema, fields, filters, order_by, start, page_length, published_only=not self.include_drafts
 		)
-		rows = frappe.get_all(self.schema.doctype, **frappe_query)
+		# the rows are in CMS words already. Only multi-references need turning into entry names
+		entries = frappe.get_all(self.schema.doctype, **frappe_query)
 		# to_frappe_query refused any field the collection does not have
 		fields = [field for field in fields or () if field not in STANDARD_KEYS]
 		references = {
 			name: each for name, each in get_multi_references(self.schema).items() if name in fields
 		}
-		entries = [self.describe(row, fields, references) for row in rows]
+		for entry in entries:
+			for name, reference in references.items():
+				entry[name] = reference.to_names(entry.get(name))
 		if not self.include_drafts:
 			for fieldname, target in self.get_reference_targets(fields, references).items():
 				hide_drafts(entries, fieldname, target)
 		return entries
-
-	def describe(self, row: dict, fields: list[str], references: dict) -> dict:
-		"""The standard keys under their CMS names, the asked-for fields, and references as entry names."""
-		schema = self.schema
-		entry = {field: row.get(field) for field in fields if field not in references}
-		entry.update({name: each.to_names(row.get(name)) for name, each in references.items()})
-		entry.update(
-			name=row.get("name"),
-			modified=row.get("modified"),
-			title=row.get(schema.title_field),
-			slug=row.get(schema.slug_field),
-			published=row.get(schema.published_field),
-		)
-		return entry
 
 	def get_reference_targets(self, fields: list[str], references: dict) -> dict[str, str]:
 		"""The collection each asked-for reference points at, by fieldname."""

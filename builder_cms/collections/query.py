@@ -66,11 +66,12 @@ def to_frappe_query(
 	if direction not in ("asc", "desc"):
 		frappe.throw(_("Sort by a field, then asc or desc."))
 
-	# one column can back two standard keys, so duplicates go
+	# rows come back in CMS words, so `full_name as title` on a mapped User
+	standard = [key if column == key else f"{column} as {key}" for key, column in standard_columns.items()]
 	plain = [field for field in extra_fields if field not in references]
 	children = [references[field].child_query for field in extra_fields if field in references]
 	return {
-		"fields": [*dict.fromkeys([*standard_columns.values(), *plain]), *children],
+		"fields": [*standard, *plain, *children],
 		"filters": conditions,
 		"order_by": f"{to_column(sort_key)} {direction}",
 		"start": start,
