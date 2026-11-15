@@ -24,7 +24,9 @@ class TestAPI(CMSTestCase):
 		frappe.call(f"{API}.delete_entry", collection=collection["name"], name=entry["name"])
 
 		self.assertEqual([row["body"] for row in rows], ["x"])
-		self.assertEqual(set(collection), {"name", "label", "is_mapped", "url", "template_page"})
+		self.assertIsNone(collection["mapped_doctype"])
+		listed = [row for row in frappe.call(f"{API}.get_collections") if row["name"] == collection["name"]]
+		self.assertEqual(set(listed[0]), {"name", "label", "mapped_doctype", "url", "template_page"})
 		fields = frappe.call(f"{API}.get_fields", collection=collection["name"])
 		self.assertEqual([field["fieldname"] for field in fields], ["title", "slug", "published", "body"])
 		self.assertEqual(updated["url"], "/notes")

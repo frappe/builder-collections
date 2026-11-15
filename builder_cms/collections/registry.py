@@ -7,6 +7,7 @@ import frappe
 from frappe import _
 
 COLLECTION_DOCTYPE = "CMS Collection"
+LIST_FIELDS = ("name", "label", "mapped_doctype", "url", "template_page")
 
 
 def is_collection(name: str | None) -> bool:
@@ -22,10 +23,9 @@ def get_collection(name: str):
 	return collection
 
 
-def get_collections() -> list:
-	"""The collections this user can read, by label."""
-	names = frappe.get_list(COLLECTION_DOCTYPE, pluck="name", order_by="label asc")
-	return [frappe.get_doc(COLLECTION_DOCTYPE, name) for name in names]
+def get_collections() -> list[dict]:
+	"""The collections this user can read, by label. An owned collection has no `mapped_doctype`."""
+	return frappe.get_list(COLLECTION_DOCTYPE, fields=LIST_FIELDS, order_by="label asc")
 
 
 def find_collection(page) -> frappe._dict | None:

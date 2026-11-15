@@ -116,16 +116,6 @@ class CMSCollection(Document):
 		self.check_permission("write")
 		self.schema.update_fields(list(add), list(change), list(remove))
 
-	def describe(self) -> dict:
-		"""The same keys for both kinds. The fields come from `fields`, which costs more."""
-		return {
-			"name": self.name,
-			"label": self.label,
-			"is_mapped": self.is_mapped,
-			"url": self.url,
-			"template_page": self.template_page,
-		}
-
 	def before_insert(self):
 		if self.is_mapped:
 			CMSAccess().assert_manager()

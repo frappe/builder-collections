@@ -9,12 +9,12 @@ from builder_cms.collections.schema import has_value
 
 @frappe.whitelist()
 def get_collections() -> list[dict]:
-	return [collection.describe() for collection in registry.get_collections()]
+	return registry.get_collections()
 
 
 @frappe.whitelist()
 def get_collection(collection: str) -> dict:
-	return registry.get_collection(collection).describe()
+	return registry.get_collection(collection).as_dict()
 
 
 @frappe.whitelist()
@@ -25,7 +25,7 @@ def get_fields(collection: str) -> list[dict]:
 
 @frappe.whitelist(methods=["POST"])
 def create_collection(label: str, fields: list[dict] | None = None, url: str | None = None) -> dict:
-	return CMSCollection.create(label, fields, url).describe()
+	return CMSCollection.create(label, fields, url).as_dict()
 
 
 @frappe.whitelist(methods=["POST"])
@@ -37,7 +37,7 @@ def map_doctype(
 	label: str | None = None,
 	url: str | None = None,
 ) -> dict:
-	return CMSCollection.map(doctype, fields, slug_field, published_field, label, url).describe()
+	return CMSCollection.map(doctype, fields, slug_field, published_field, label, url).as_dict()
 
 
 @frappe.whitelist(methods=["POST"])
@@ -45,7 +45,7 @@ def update_collection(collection: str, label: str | None = None, url: str | None
 	document = registry.get_collection(collection)
 	document.update({key: value for key, value in {"label": label, "url": url}.items() if value})
 	document.save()
-	return document.describe()
+	return document.as_dict()
 
 
 @frappe.whitelist(methods=["POST"])
