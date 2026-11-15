@@ -20,12 +20,6 @@ class MultiReference:
 	def child_query(self) -> dict:
 		return {self.fieldname: [self.link_field.fieldname]}
 
-	def read(self, document) -> list[str]:
-		return [row.get(self.link_field.fieldname) for row in document.get(self.fieldname)]
-
-	def to_rows(self, names: list[str] | None) -> list[dict]:
-		return [{self.link_field.fieldname: name} for name in names or []]
-
 	def to_names(self, rows: list[dict] | None) -> list[str]:
 		return [row[self.link_field.fieldname] for row in rows or []]
 
