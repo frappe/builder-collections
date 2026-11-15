@@ -12,7 +12,7 @@
   "mapping_section",
   "slug_field",
   "published_field",
-  "public_fields"
+  "mapped_fields"
  ],
  "fields": [
   {
@@ -62,15 +62,15 @@
    "set_only_once": 1
   },
   {
-   "description": "The fields that pages may show.",
-   "fieldname": "public_fields",
+   "description": "The fields of the mapped DocType that this collection uses. Pages see only these.",
+   "fieldname": "mapped_fields",
    "fieldtype": "Table",
-   "label": "Public Fields",
+   "label": "Mapped Fields",
    "options": "CMS Mapped Collection Field"
   }
  ],
  "links": [],
- "modified": "2026-11-16 10:00:00.000000",
+ "modified": "2026-11-16 18:00:00.000000",
  "modified_by": "Administrator",
  "module": "Builder CMS",
  "name": "CMS Mapped Collection",

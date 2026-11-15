@@ -8,7 +8,7 @@ import frappe
 from frappe import _
 from frappe.model.document import Document
 
-from builder_cms.collections.entries import Entries
+from builder_cms.collections.page_entries import PageEntries
 from builder_cms.collections.references import MultiReference
 from builder_cms.collections.registry import COLLECTION_DOCTYPES, is_collection
 from builder_cms.collections.schema import slugify
@@ -49,15 +49,11 @@ class CollectionBase(Document):
 			described["links_to"] = field.options
 		return described
 
-	def entries(self) -> Entries:
-		"""Read and write as the user, with Frappe's permissions on the entries DocType."""
-		return Entries(self.schema)
-
-	def page_entries(self, include_drafts: bool = False) -> Entries:
+	def page_entries(self, include_drafts: bool = False) -> PageEntries:
 		"""Read for a page: past permissions, public fields only, and published entries unless drafts are asked for."""
 		# TODO: a Builder user who cannot read a collection can still publish a page that lists it.
 		# Check on publish that the publisher can read every collection the page lists.
-		return Entries(self.schema, for_page=True, include_drafts=include_drafts)
+		return PageEntries(self.schema, include_drafts=include_drafts)
 
 	def update_fields(self, add=(), change=(), remove=()) -> None:
 		self.check_permission("write")

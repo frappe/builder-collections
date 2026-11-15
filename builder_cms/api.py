@@ -89,33 +89,6 @@ def get_doctype_fields(doctype: str) -> list[dict]:
 
 
 @frappe.whitelist()
-def query_entries(
-	collection: str,
-	fields: list[str] | None = None,
-	filters: dict | list | None = None,
-	order_by: str = "modified desc",
-	start: int = 0,
-	page_length: int = 20,
-) -> list[dict]:
-	return registry.get_collection(collection).entries().query(fields, filters, order_by, start, page_length)
-
-
-@frappe.whitelist()
-def get_entry(collection: str, name: str) -> dict:
-	return registry.get_collection(collection).entries().get(name)
-
-
-@frappe.whitelist(methods=["POST"])
-def save_entry(collection: str, entry: dict) -> dict:
-	return registry.get_collection(collection).entries().save(entry)
-
-
-@frappe.whitelist(methods=["POST"])
-def delete_entry(collection: str, name: str) -> None:
-	registry.get_collection(collection).entries().delete(name)
-
-
-@frappe.whitelist()
 def get_access() -> dict:
 	return access.CMSAccess().as_dict()
 

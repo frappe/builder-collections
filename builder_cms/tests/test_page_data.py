@@ -8,15 +8,15 @@ from frappe.utils import set_request
 from frappe.website.serve import get_response
 
 from builder_cms.collections.page_data import get_page_data
-from builder_cms.tests.fixtures import CMSTestCase
+from builder_cms.tests.fixtures import CMSTestCase, make_entry
 
 
 class TestPageData(CMSTestCase):
 	def setUp(self):
 		super().setUp()
 		self.collection = self.make_collection([{"label": "Body", "fieldtype": "Text Editor"}])
-		self.collection.entries().save({"title": "Live", "body": "Hi", "published": 1})
-		self.collection.entries().save({"title": "Draft"})
+		make_entry(self.collection.name, title="Live", slug="live", body="Hi", published=1)
+		make_entry(self.collection.name, title="Draft", slug="draft")
 		self.page = frappe.get_doc("Builder Page", self.collection.template_page)
 		self.addCleanup(frappe.form_dict.clear)
 

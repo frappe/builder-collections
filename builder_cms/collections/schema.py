@@ -16,7 +16,7 @@ PUBLISHED_CUSTOM_FIELD = "cms_published"
 
 STANDARD_FIELDS = (
 	{"fieldname": "title", "label": "Title", "fieldtype": "Data", "reqd": 1, "in_list_view": 1},
-	{"fieldname": "slug", "label": "Slug", "fieldtype": "Data", "unique": 1},
+	{"fieldname": "slug", "label": "Slug", "fieldtype": "Data", "reqd": 1, "unique": 1},
 	{"fieldname": "published", "label": "Published", "fieldtype": "Check", "default": "0", "in_list_view": 1},
 )
 STANDARD_FIELDNAMES = frozenset(field["fieldname"] for field in STANDARD_FIELDS)

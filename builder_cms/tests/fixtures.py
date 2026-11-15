@@ -61,3 +61,8 @@ class CMSTestCase(IntegrationTestCase):
 		if doctype := get_collection_doctype(name):
 			frappe.delete_doc(doctype, name)
 		frappe.db.commit()
+
+
+def make_entry(collection: str, **values) -> str:
+	"""Inserts through Frappe as the current user, the way the dashboard saves entries."""
+	return frappe.get_doc({"doctype": collection, **values}).insert().name

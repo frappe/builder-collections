@@ -24,7 +24,7 @@ class CMSMappedCollection(CollectionBase):
 		)
 
 		label: DF.Data
-		public_fields: DF.Table[CMSMappedCollectionField]
+		mapped_fields: DF.Table[CMSMappedCollectionField]
 		published_field: DF.Data | None
 		slug_field: DF.Data
 		template_page: DF.Link | None
@@ -49,13 +49,13 @@ class CMSMappedCollection(CollectionBase):
 			url=url,
 			slug_field=slug_field,
 			published_field=published_field,
-			public_fields=[{"fieldname": fieldname} for fieldname in fields],
+			mapped_fields=[{"fieldname": fieldname} for fieldname in fields],
 		)
 		return collection.insert(set_name=doctype)
 
 	@property
 	def schema(self) -> MappedSchema:
-		fieldnames = [row.fieldname for row in self.public_fields]
+		fieldnames = [row.fieldname for row in self.mapped_fields]
 		return MappedSchema(self.name, fieldnames, self.slug_field, self.published_field)
 
 	def before_validate(self):

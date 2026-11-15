@@ -30,19 +30,17 @@ class TestMappedCollection(CMSTestCase):
 			[field["fieldname"] for field in self.collection.fields], ["description", "priority"]
 		)
 
-	def test_pages_see_published_records_and_public_fields_only(self):
+	def test_pages_see_published_records_and_mapped_fields_only(self):
 		visitor = self.collection.page_entries()
 
 		[entry] = visitor.query(fields=["description"], filters={"slug": self.live.name})
 		self.assertEqual((entry["description"], entry["published"]), ("Live", 1))
-		self.assertNotIn("status", visitor.get(self.live.name))
+		self.assertNotIn("status", entry)
 		self.assertEqual(visitor.query(filters={"slug": self.hidden.name}), [])
 		with self.assertRaises(frappe.ValidationError):
 			visitor.query(fields=["status"])
 
-	def test_records_and_fields_change_in_desk_only(self):
-		with self.assertRaises(frappe.ValidationError):
-			self.collection.entries().save({"name": self.live.name, "description": "Changed"})
+	def test_fields_change_in_desk_only(self):
 		with self.assertRaises(frappe.ValidationError):
 			self.collection.update_fields(add=[{"label": "Extra", "fieldtype": "Data"}])
 
