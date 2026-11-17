@@ -79,6 +79,19 @@ class TestCollection(CMSTestCase):
 		self.assertNotIn("featured", fields)
 		self.assertFalse(frappe.db.has_column(collection.name, "featured"))
 
+	def test_fields_are_reordered_with_new_ones_named_by_their_key(self):
+		collection = self.make_collection(
+			[{"label": "Teaser", "fieldtype": "Small Text"}, {"label": "Body", "fieldtype": "Text Editor"}]
+		)
+
+		collection.update_fields(
+			add=[{"label": "Cover", "fieldtype": "Attach Image", "key": "new-1"}],
+			order=["new-1", "body", "teaser"],
+		)
+
+		fieldnames = [field["fieldname"] for field in collection.fields]
+		self.assertEqual(fieldnames, ["title", "slug", "published", "cover", "body", "teaser"])
+
 	def test_a_type_change_and_a_standard_field_removal_are_refused(self):
 		collection = self.make_collection([{"label": "Count", "fieldtype": "Int"}])
 

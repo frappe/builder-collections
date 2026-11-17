@@ -55,9 +55,10 @@ def update_fields(
 	add: list[dict] | None = None,
 	change: list[dict] | None = None,
 	remove: list[str] | None = None,
+	order: list[str] | None = None,
 ) -> list[dict]:
 	document = registry.get_collection(collection)
-	document.update_fields(add or (), change or (), remove or ())
+	document.update_fields(add or (), change or (), remove or (), order or ())
 	return document.fields
 
 

@@ -78,7 +78,7 @@ class OwnedSchema:
 			}
 		).insert(ignore_permissions=True)
 
-	def update_fields(self, add: list[dict], change: list[dict], remove: list[str]) -> None:
+	def update_fields(self, add: list[dict], change: list[dict], remove: list[str], order: list[str]) -> None:
 		document = frappe.get_doc("DocType", self.doctype)
 		removed = [self.pop_field(document, fieldname) for fieldname in remove]
 		for row in change:
@@ -87,9 +87,19 @@ class OwnedSchema:
 		self.make_reference_tables(rows)
 		for row in rows:
 			document.append("fields", row)
+		if order:
+			added = {field.get("key"): row["fieldname"] for field, row in zip(add, rows)}
+			self.reorder_fields(document, [added.get(name, name) for name in order])
 		document.save(ignore_permissions=True)
 		for row in removed:
 			self.drop_field_data(row)
+
+	def reorder_fields(self, document, order: list[str]) -> None:
+		"""Fields `order` leaves out, such as the standard ones, stay first."""
+		position = {fieldname: index for index, fieldname in enumerate(order)}
+		document.fields.sort(key=lambda row: position.get(row.fieldname, -1))
+		for index, row in enumerate(document.fields, start=1):
+			row.idx = index
 
 	def pop_field(self, document, fieldname: str):
 		if fieldname in STANDARD_FIELDNAMES:

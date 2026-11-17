@@ -46,9 +46,9 @@ class CollectionBase(Document):
 			described["links_to"] = links_to
 		return described
 
-	def update_fields(self, add=(), change=(), remove=()) -> None:
+	def update_fields(self, add=(), change=(), remove=(), order=()) -> None:
 		self.check_permission("write")
-		self.schema.update_fields(list(add), list(change), list(remove))
+		self.schema.update_fields(list(add), list(change), list(remove), list(order))
 
 	def assert_name_free(self) -> None:
 		"""A name in both tables would make a lookup find two collections."""
