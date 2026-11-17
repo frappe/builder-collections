@@ -17,7 +17,7 @@ from builder_cms.collections.template_page import (
 	move_template_page,
 )
 
-DESCRIBED_FIELD_KEYS = ("fieldname", "label", "fieldtype", "reqd", "options")
+DESCRIBED_FIELD_KEYS = ("fieldname", "label", "fieldtype", "reqd", "options", "in_standard_filter")
 
 
 def normalize_url(url: str) -> str:

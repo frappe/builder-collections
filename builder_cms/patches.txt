@@ -4,6 +4,7 @@
 
 [post_model_sync]
 # Patches added in this section will be executed after doctypes are migrated
+builder_cms.patches.set_collection_list_settings
 
 [post_fixture_sync]
 # Patches added in this section will be executed after fixtures and customizations

@@ -20,6 +20,20 @@ class TestCollection(CMSTestCase):
 		self.assertEqual(collection.url, "/" + collection.label.lower().replace(" ", "-"))
 		self.assertEqual((page.route, page.published), (f"{collection.url.strip('/')}/:slug", 0))
 
+	def test_a_list_shows_the_title_and_filters_by_title_and_references(self):
+		target = self.make_collection()
+		collection = self.make_collection([{"label": "Author", "fieldtype": "Link", "options": target.name}])
+
+		meta = frappe.get_meta(collection.name)
+		self.assertEqual(meta.title_field, "title")
+		self.assertEqual(
+			[field.fieldname for field in meta.fields if field.in_list_view], ["title", "slug", "published"]
+		)
+		self.assertEqual(
+			[field.fieldname for field in meta.fields if field.in_standard_filter],
+			["title", "author"],
+		)
+
 	def test_a_new_url_moves_the_template_page(self):
 		collection = self.make_collection(url="Blog Posts")
 
@@ -53,12 +67,15 @@ class TestCollection(CMSTestCase):
 
 		collection.update_fields(
 			add=[{"label": "Featured", "fieldtype": "Check"}],
-			change=[{"fieldname": "teaser", "label": "Summary", "reqd": 1}],
+			change=[{"fieldname": "teaser", "label": "Summary", "reqd": 1, "in_standard_filter": 1}],
 		)
 		collection.update_fields(remove=["featured"])
 
 		fields = {field["fieldname"]: field for field in collection.fields}
-		self.assertEqual((fields["teaser"]["label"], fields["teaser"]["reqd"]), ("Summary", 1))
+		self.assertEqual(
+			(fields["teaser"]["label"], fields["teaser"]["reqd"], fields["teaser"]["in_standard_filter"]),
+			("Summary", 1, 1),
+		)
 		self.assertNotIn("featured", fields)
 		self.assertFalse(frappe.db.has_column(collection.name, "featured"))
 

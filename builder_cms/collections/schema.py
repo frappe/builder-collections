@@ -14,9 +14,12 @@ MODULE = "Builder CMS"
 PREFIX = "CMS "
 PUBLISHED_CUSTOM_FIELD = "cms_published"
 
+# Desk and the CMS list show the title, not the hash name
+LIST_SETTINGS = {"title_field": "title", "show_title_field_in_link": 1}
+LISTED = {"in_list_view": 1, "in_standard_filter": 1}
 STANDARD_FIELDS = (
-	{"fieldname": "title", "label": "Title", "fieldtype": "Data", "reqd": 1, "in_list_view": 1},
-	{"fieldname": "slug", "label": "Slug", "fieldtype": "Data", "reqd": 1, "unique": 1},
+	{"fieldname": "title", "label": "Title", "fieldtype": "Data", "reqd": 1, **LISTED},
+	{"fieldname": "slug", "label": "Slug", "fieldtype": "Data", "reqd": 1, "unique": 1, "in_list_view": 1},
 	{"fieldname": "published", "label": "Published", "fieldtype": "Check", "default": "0", "in_list_view": 1},
 )
 STANDARD_FIELDNAMES = frozenset(field["fieldname"] for field in STANDARD_FIELDS)
@@ -24,7 +27,7 @@ REFERENCE_TYPES = frozenset({"Link", "Table MultiSelect"})
 FIELD_TYPES = frozenset(
 	{"Data", "Small Text", "Text Editor", "Attach Image", "Date", "Int", "Check", *REFERENCE_TYPES}
 )
-CHANGEABLE_PROPERTIES = ("label", "reqd")
+CHANGEABLE_PROPERTIES = ("label", "reqd", "in_standard_filter")
 FULL_ACCESS = {"read": 1, "write": 1, "create": 1, "delete": 1}
 
 
@@ -69,6 +72,7 @@ class OwnedSchema:
 				"module": MODULE,
 				"custom": 1,
 				"autoname": "hash",
+				**LIST_SETTINGS,
 				"fields": [*STANDARD_FIELDS, *rows],
 				"permissions": [{"role": role, **FULL_ACCESS} for role in roles],
 			}
@@ -98,7 +102,7 @@ class OwnedSchema:
 		refused = set(change) - {"fieldname", *CHANGEABLE_PROPERTIES}
 		if refused:
 			frappe.throw(
-				_("Only the label and the required flag can change. Remove the field and add it again.")
+				_("Only the label, the required flag and the quick filter can change. Remove the field and add it again.")
 			)
 		row = self.find_field(document, change.get("fieldname"))
 		row.update({key: change[key] for key in CHANGEABLE_PROPERTIES if key in change})
@@ -167,6 +171,7 @@ class OwnedSchema:
 			"fieldname": fieldname,
 			"fieldtype": field["fieldtype"],
 			"reqd": field.get("reqd", 0),
+			"in_standard_filter": field.get("in_standard_filter", int(field.get("fieldtype") == "Link")),
 		}
 		if row["fieldtype"] in REFERENCE_TYPES:
 			row["options"] = self.get_link_target(field.get("options"), label)
