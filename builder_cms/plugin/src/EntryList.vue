@@ -1,0 +1,240 @@
+<!-- Frappe's own list view, from @framework/ui. It reads the collection's DocType, as Desk does. -->
+<template>
+	<div class="flex min-h-0 flex-1 flex-col">
+		<div class="flex shrink-0 items-center gap-2 px-5 py-2.5">
+			<div v-if="!mapped" class="w-40 shrink-0">
+				<FormControl v-model="status" type="select" :options="STATUS_OPTIONS" aria-label="Status" />
+			</div>
+			<!-- the strip fits as many inputs as its width allows, so it takes the free width -->
+			<div class="min-w-0 flex-1">
+				<QuickFilter
+					v-model:filters="view.filters.conditions.value"
+					v-model:fields="quickFilterFields"
+					v-model:customizing="view.quickFilter.customizing.value"
+					:doctype="collection.name" />
+			</div>
+			<div v-if="!view.quickFilter.customizing.value" class="ml-auto flex shrink-0 items-center gap-2">
+				<Filter v-model="view.filters.conditions.value" :doctype="collection.name" />
+				<SortBy v-model="view.sort.by.value" :doctype="collection.name" />
+				<ColumnSettings
+					v-model="view.columns.shown.value"
+					:doctype="collection.name"
+					:canReset="view.columns.isCustomized.value"
+					@reset="view.columns.reset()" />
+			</div>
+		</div>
+
+		<BulkEdit
+			v-if="isEditing && selection.length"
+			:doctype="collection.name"
+			:fields="fieldsResource.data ?? []"
+			:names="selection"
+			@close="isEditing = false"
+			@updated="onUpdated" />
+
+		<List
+			v-model:selection="selection"
+			v-model:sort="view.sort.by.value"
+			:columns="view.columns.shown.value"
+			:rows="entries"
+			:loading="entriesResource.data == null"
+			:rowLink="mapped ? undefined : getRoute"
+			gutter="1.25rem"
+			@column-resize="resizeColumn"
+			@column-reset="resetColumn">
+			<template #cell="{ row, column, value }">
+				<Badge
+					v-if="column.fieldname === 'published'"
+					size="sm"
+					:theme="value === '1' ? 'green' : 'gray'"
+					:label="value === '1' ? 'Published' : 'Draft'" />
+				<!-- a mapped record is edited in Desk, which is outside the editor's routes -->
+				<a
+					v-else-if="mapped && column.fieldname === view.columns.shown.value[0]?.fieldname"
+					:href="getDeskUrl(collection.name, row.name)"
+					target="_blank"
+					class="truncate text-base text-ink-gray-8 hover:underline">
+					{{ value }}
+				</a>
+				<div v-else class="truncate text-base text-ink-gray-8">{{ value }}</div>
+			</template>
+			<template #empty>
+				<EmptyState
+					class="py-16"
+					icon="lucide-file"
+					:title="isFiltered ? `No ${collection.label} found` : `No ${collection.label} created`"
+					:description="
+						isFiltered
+							? 'Clear the filters to see all records.'
+							: `Create your first ${collection.label} to get started.`
+					">
+					<template v-if="!mapped && !isFiltered">
+						<Button
+							:icon-left="lucideIcon('lucide-plus')"
+							label="Create"
+							@click="navigate([collection.name, 'entries', 'new'])" />
+						<Button :icon-left="lucideIcon('lucide-import')" label="Import" @click="openImport" />
+					</template>
+				</EmptyState>
+			</template>
+		</List>
+
+		<ListFooter
+			v-model:pageSize="pageLength"
+			class="px-5"
+			:rowCount="entries.length"
+			:totalCount="countResource.data ?? 0"
+			:hasCounts="countResource.data != null"
+			@load-more="entriesResource.next()" />
+	</div>
+</template>
+
+<script setup lang="ts">
+import { ColumnSettings, fetchFields } from "@framework/ui/ColumnSettings";
+import { List, ListFooter } from "@framework/ui/experimental/List";
+import { Filter } from "@framework/ui/Filter";
+import { useListView } from "@framework/ui/ListView";
+import { QuickFilter } from "@framework/ui/QuickFilter";
+import { SortBy } from "@framework/ui/SortBy";
+import { lucideIcon } from "builder";
+import { confirm } from "builder/internal/utils/helpers";
+import { Badge, Button, call, FormControl, toast } from "frappe-ui";
+import { computed, ref, watch } from "vue";
+import BulkEdit from "./BulkEdit.vue";
+import { getDeskUrl, isMapped, type Collection, type Navigate } from "./collections";
+import EmptyState from "./EmptyState.vue";
+import { showError } from "./errors";
+import { getCountResource, getEntriesResource, getFieldsResource } from "./resources";
+
+const props = defineProps<{ collection: Collection; navigate: Navigate }>();
+
+const STATUS_OPTIONS = [
+	{ label: "Any status", value: "" },
+	{ label: "Published", value: "Yes" },
+	{ label: "Draft", value: "No" },
+];
+const PUBLISHED_FIELD = {
+	label: "Published",
+	value: "published",
+	fieldname: "published",
+	fieldtype: "Check",
+};
+
+const view = useListView(props.collection.name);
+view.sort.by.value = [{ fieldname: "modified", direction: "desc" }];
+
+const mapped = computed(() => isMapped(props.collection));
+// cached resources: a revisit shows the last rows at once, and the reload below updates them
+const fieldsResource = getFieldsResource(props.collection.name);
+const entriesResource = getEntriesResource(props.collection.name);
+const countResource = getCountResource(props.collection.name);
+const entries = computed(() => entriesResource.data ?? []);
+const selection = ref<string[]>([]);
+const isEditing = ref(false);
+const pageLength = ref(20);
+const isFiltered = computed(() => view.filters.conditions.value.length > 0);
+const fields = computed(() => fetchFields(view.columns.wire.value));
+/** Frappe's quick filter shows a Check as a box, which cannot ask for drafts. This select edits the same filter list. */
+const status = computed({
+	get: () =>
+		String(
+			view.filters.conditions.value.find((condition) => condition.fieldname === "published")?.value ??
+				"",
+		),
+	set: (value: string) => {
+		const others = view.filters.conditions.value.filter(
+			(condition) => condition.fieldname !== "published",
+		);
+		view.filters.conditions.value = value
+			? [...others, { fieldname: "published", operator: "equals", value, field: PUBLISHED_FIELD }]
+			: others;
+	},
+});
+/** Frappe puts "Name" first. An owned entry's name is a random hash, so its list leaves that one out. */
+const quickFilterFields = computed({
+	get: () =>
+		mapped.value
+			? view.quickFilter.fields.value
+			: view.quickFilter.fields.value.filter((field) => field.fieldname !== "name"),
+	set: (fields) => (view.quickFilter.fields.value = fields),
+});
+
+const load = async () => {
+	// the columns come from the DocType. Before it loads, a fetch would only ask for the name
+	if (!view.columns.wire.value.length) return;
+	const filters = view.filters.wire.value;
+	entriesResource.update({
+		fields: fields.value,
+		filters,
+		orderBy: view.sort.orderBy.value || "modified desc",
+		pageLength: pageLength.value,
+		start: 0,
+	});
+	selection.value = [];
+	await Promise.all([
+		entriesResource.reload(),
+		countResource.submit({ doctype: props.collection.name, filters }),
+	]).catch(showError);
+};
+
+const resizeColumn = ({ fieldname, width }: { fieldname: string; width: string }) =>
+	view.columns.setWidth(fieldname, width);
+const resetColumn = ({ fieldname }: { fieldname: string }) => view.columns.resetWidth(fieldname);
+
+const getRoute = (row: Record<string, unknown>) =>
+	`/dashboard/cms/${props.collection.name}/entries/${row.name}`;
+
+const onUpdated = () => {
+	isEditing.value = false;
+	load();
+};
+
+/** Desk's export, as a CSV of the selected entries with the shown columns. */
+const exportSelected = () => {
+	const params = new URLSearchParams({
+		doctype: props.collection.name,
+		file_format_type: "CSV",
+		title: props.collection.label,
+		fields: JSON.stringify(fields.value),
+		selected_items: JSON.stringify(selection.value),
+	});
+	window.open(`/api/method/frappe.desk.reportview.export_query?${params}`, "_blank");
+};
+
+const deleteSelected = async () => {
+	const count = selection.value.length;
+	if (!(await confirm(`Delete ${count} ${count === 1 ? "entry" : "entries"}? This cannot be undone.`)))
+		return;
+	try {
+		// Frappe deletes up to 10 entries at once and queues more
+		await call("frappe.desk.reportview.delete_items", {
+			doctype: props.collection.name,
+			items: selection.value,
+		});
+		if (count > 10) toast.success("The entries are deleted in the background");
+		await load();
+	} catch (error) {
+		showError(error);
+	}
+};
+
+/** Desk's Actions menu, for the selected entries. The page header shows it in place of its main button. */
+const actions = [
+	{ label: "Edit", icon: lucideIcon("lucide-pencil"), onClick: () => (isEditing.value = true) },
+	{ label: "Export", icon: lucideIcon("lucide-download"), onClick: exportSelected },
+	{ label: "Delete", icon: lucideIcon("lucide-trash-2"), theme: "red", onClick: deleteSelected },
+];
+
+/** Desk's Data Import, set to add records to this collection. */
+const openImport = () =>
+	window.open(
+		`/app/data-import/new?reference_doctype=${encodeURIComponent(props.collection.name)}&import_type=Insert New Records`,
+		"_blank",
+	);
+
+watch([() => view.filters.wire.value, () => view.sort.orderBy.value, fields, pageLength], load, {
+	immediate: true,
+});
+
+defineExpose({ reload: load, selection, actions });
+</script>

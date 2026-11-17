@@ -56,3 +56,4 @@ jspm_packages/
 
 # local working notes (handoffs, design write-ups)
 notes/
+builder_cms/public/builder_plugins/

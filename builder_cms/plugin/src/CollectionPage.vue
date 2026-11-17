@@ -1,0 +1,57 @@
+<template>
+	<CMSHeader :crumbs="[{ label: 'CMS', path: [] }, { label: collection.label }]" :navigate="navigate">
+		<Button :icon="lucideIcon('lucide-refresh-cw')" aria-label="Reload" @click="entryList?.reload()" />
+		<Dropdown :options="moreOptions" align="end">
+			<template #trigger>
+				<Button :icon="lucideIcon('lucide-ellipsis')" aria-label="More" />
+			</template>
+		</Dropdown>
+		<Dropdown v-if="entryList?.selection.length" :options="entryList.actions" align="end">
+			<template #trigger>
+				<Button variant="solid" label="Actions" :icon-right="lucideIcon('lucide-chevrons-up-down')" />
+			</template>
+		</Dropdown>
+		<Button
+			v-else-if="isMapped(collection)"
+			variant="solid"
+			:icon-left="lucideIcon('lucide-external-link')"
+			label="Open in Desk"
+			@click="openInDesk" />
+		<Button
+			v-else
+			variant="solid"
+			:icon-left="lucideIcon('lucide-plus')"
+			label="New Entry"
+			@click="navigate([collection.name, 'entries', 'new'])" />
+	</CMSHeader>
+
+	<EntryList ref="entryList" :collection="collection" :navigate="navigate" />
+</template>
+
+<script setup lang="ts">
+import { lucideIcon } from "builder";
+import { Button, Dropdown } from "frappe-ui";
+import { ref } from "vue";
+import CMSHeader from "./CMSHeader.vue";
+import { getDeskUrl, isMapped, type Collection, type Navigate } from "./collections";
+import EntryList from "./EntryList.vue";
+
+const props = defineProps<{ collection: Collection; navigate: Navigate }>();
+
+const entryList = ref<InstanceType<typeof EntryList>>();
+
+const openInDesk = () => window.open(getDeskUrl(props.collection.name), "_blank");
+
+const moreOptions = [
+	{
+		label: "Collection Settings",
+		icon: lucideIcon("lucide-settings"),
+		onClick: () => props.navigate([props.collection.name, "settings"]),
+	},
+	{
+		label: "Edit Template Page",
+		icon: lucideIcon("lucide-layout-template"),
+		onClick: () => window.location.assign(`/builder/page/${props.collection.template_page}`),
+	},
+];
+</script>

@@ -1,0 +1,9 @@
+{
+	"v": 1,
+	"name": "stravo1/builder-cms",
+	"label": "Builder CMS",
+	"description": "Collections and entries for Builder pages.",
+	"version": "1.0.0",
+	"entry": "main.js",
+	"icon": "icon.svg"
+}
