@@ -39,10 +39,6 @@ class CMSAccess:
 			frappe.throw(_("Only a System Manager or a Website Manager can do this."), frappe.PermissionError)
 
 
-def has_app_permission() -> bool:
-	return bool(frappe.has_permission(COLLECTION_DOCTYPE, "read"))
-
-
 def get_assignable_roles() -> list[str]:
 	"""Frappe refuses custom and automatic roles on a custom DocType unless Administrator saves it."""
 	return frappe.get_all(

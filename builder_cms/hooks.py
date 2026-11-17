@@ -7,16 +7,6 @@ app_license = "mit"
 
 required_apps = ["builder"]
 
-add_to_apps_screen = [
-	{
-		"name": "builder_cms",
-		"logo": "/assets/builder_cms/cms.svg",
-		"title": "Builder CMS",
-		"route": "/app/cms-collection",
-		"has_permission": "builder_cms.collections.access.has_app_permission",
-	}
-]
-
 builder_page_data = ["builder_cms.collections.page_data.get_page_data"]
 
 doc_events = {
