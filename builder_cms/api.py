@@ -4,7 +4,7 @@ import frappe
 
 from builder_cms.builder_cms.doctype.cms_collection.cms_collection import CMSCollection
 from builder_cms.builder_cms.doctype.cms_mapped_collection.cms_mapped_collection import CMSMappedCollection
-from builder_cms.collections import access, page_data, registry
+from builder_cms.collections import access, entry_preview, page_data, registry
 from builder_cms.collections.schema import has_value
 
 
@@ -30,6 +30,12 @@ def get_list_entries(collection: str, limit: int = 20, filters: list | None = No
 	registry.get_collection(collection)
 	options = {"collection": collection, "limit": limit, "filters": filters}
 	return page_data.get_list_entries(options, include_drafts=True)
+
+
+@frappe.whitelist(methods=["POST"])
+def get_entry_preview_html(collection: str, entry: dict):
+	"""The collection's template page with `entry` as the form holds it, so edits show before Save."""
+	return entry_preview.get_entry_preview_html(registry.get_collection(collection), entry)
 
 
 @frappe.whitelist(methods=["POST"])

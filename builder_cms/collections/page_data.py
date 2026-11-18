@@ -10,6 +10,7 @@ import frappe
 from frappe import _
 from frappe.utils import cint
 
+from builder_cms.collections.entry_preview import PREVIEW_FLAG
 from builder_cms.collections.page_entries import query_page_entries
 from builder_cms.collections.registry import get_collection_doctype, get_collection_for_page
 
@@ -28,6 +29,9 @@ def get_page_data(page) -> dict | None:
 
 
 def get_page_entry(collection, in_editor: bool) -> dict:
+	# the entry form's preview gives the entry as it stands, before Save
+	if preview := frappe.flags.get(PREVIEW_FLAG):
+		return preview
 	entries = get_entries(collection, frappe.form_dict.get("slug"), in_editor)
 	if not entries and not in_editor:
 		raise frappe.PageDoesNotExistError(_("No entry at this address."))

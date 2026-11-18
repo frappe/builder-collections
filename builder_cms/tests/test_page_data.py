@@ -8,7 +8,8 @@ import frappe
 from frappe.utils import set_request
 from frappe.website.serve import get_response
 
-from builder_cms.api import get_list_entries
+from builder_cms.api import get_entry_preview_html, get_list_entries
+from builder_cms.collections.entry_preview import PREVIEW_FLAG
 from builder_cms.collections.page_data import get_page_data
 from builder_cms.tests.fixtures import CMSTestCase, make_entry
 
@@ -101,6 +102,49 @@ class TestPageData(CMSTestCase):
 		page = self.make_page(self.make_list("gone", collection="CMS No Such Collection"))
 
 		self.assertEqual(get_page_data(page)["lists"]["gone"], [])
+
+	def test_the_entry_form_preview_shows_values_before_save(self):
+		frappe.set_user("Administrator")
+		title = {
+			"element": "h1",
+			"dynamicValues": [
+				{
+					"key": "builder_cms.entry.title",
+					"type": "key",
+					"property": "innerHTML",
+					"comesFrom": "dataScript",
+				}
+			],
+		}
+		frappe.db.set_value(
+			"Builder Page",
+			self.page.name,
+			"draft_blocks",
+			json.dumps([{"element": "div", "children": [title]}]),
+		)
+		frappe.clear_document_cache("Builder Page", self.page.name)
+		self.addCleanup(frappe.flags.pop, PREVIEW_FLAG, None)
+		# the render marks the request as a preview, so the next test gets the request it had
+		self.addCleanup(setattr, frappe.local, "request", getattr(frappe.local, "request", None))
+		set_request(method="POST", path="/")
+		entry = {"title": "Not saved yet", "slug": "live"}
+		# as the API gets them, so the render meets the request's own arguments
+		frappe.form_dict.update(collection=self.collection.name, entry=entry)
+
+		response = get_entry_preview_html(self.collection.name, entry)
+
+		self.assertIn("Not saved yet", response.get_data(as_text=True))
+
+	def test_the_entry_form_preview_of_an_empty_new_entry_renders(self):
+		frappe.set_user("Administrator")
+		self.addCleanup(frappe.flags.pop, PREVIEW_FLAG, None)
+		self.addCleanup(setattr, frappe.local, "request", getattr(frappe.local, "request", None))
+		set_request(method="POST", path="/")
+		frappe.form_dict.update(collection=self.collection.name, entry={})
+
+		response = get_entry_preview_html(self.collection.name, {})
+
+		self.assertEqual(response.status_code, 200)
 
 	def test_no_field_takes_the_url_name(self):
 		with self.assertRaises(frappe.ValidationError):
