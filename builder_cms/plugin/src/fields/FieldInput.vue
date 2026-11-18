@@ -14,34 +14,36 @@
 		:modelValue="modelValue"
 		:disabled="disabled"
 		@update:modelValue="(value: string) => emit('update:modelValue', value)" />
-	<div v-else-if="field.fieldtype === 'Attach Image'" class="flex flex-col gap-2">
-		<FormControl
-			:label="label"
-			:modelValue="modelValue"
-			placeholder="/files/cover.png"
-			:disabled="disabled"
-			@update:modelValue="(value: string) => emit('update:modelValue', value)" />
-		<img
-			v-if="modelValue"
-			:src="modelValue"
-			alt=""
-			class="max-h-40 self-start rounded-4 border border-outline-gray-1" />
-	</div>
+	<ImageInput
+		v-else-if="field.fieldtype === 'Attach Image'"
+		:label="label"
+		:modelValue="modelValue"
+		:disabled="disabled"
+		@update:modelValue="(value: string) => emit('update:modelValue', value)" />
+	<Combobox
+		v-else-if="field.fieldtype === 'Link'"
+		class="w-full"
+		:label="label"
+		:options="references"
+		:modelValue="modelValue || null"
+		placeholder="Pick an entry"
+		:disabled="disabled"
+		@update:modelValue="(value: string | null) => emit('update:modelValue', value ?? '')" />
 	<FormControl
 		v-else
 		:type="inputType"
 		:label="label"
-		:options="field.fieldtype === 'Link' ? references : undefined"
 		:modelValue="modelValue"
 		:disabled="disabled"
 		@update:modelValue="(value: unknown) => emit('update:modelValue', value)" />
 </template>
 
 <script setup lang="ts">
-import { FormControl, MultiSelect } from "frappe-ui";
+import { Combobox, FormControl, MultiSelect } from "frappe-ui";
 import { computed } from "vue";
 import { collections, isMapped, type Field } from "../collections";
 import { getReferencesResource } from "../resources";
+import ImageInput from "./ImageInput.vue";
 import RichTextInput from "./RichTextInput.vue";
 
 const props = defineProps<{ field: Field; modelValue: any; disabled?: boolean }>();
@@ -52,7 +54,6 @@ const INPUT_TYPES: Record<string, string> = {
 	Date: "date",
 	Int: "number",
 	Check: "checkbox",
-	Link: "select",
 };
 
 const label = computed(() => (props.field.reqd ? `${props.field.label} *` : props.field.label));
@@ -73,11 +74,7 @@ const referencesResource = (() => {
 	const target = collections.value.find((row) => row.name === linksTo);
 	return getReferencesResource(linksTo, Boolean(target && !isMapped(target)));
 })();
-const references = computed(() => {
-	const rows = (referencesResource?.data ?? []).map((row) => ({
-		label: row.title || row.name,
-		value: row.name,
-	}));
-	return props.field.fieldtype === "Link" ? [{ label: "", value: "" }, ...rows] : rows;
-});
+const references = computed(() =>
+	(referencesResource?.data ?? []).map((row) => ({ label: row.title || row.name, value: row.name })),
+);
 </script>

@@ -6,102 +6,154 @@
 			{ label: isNew ? 'New Entry' : doc.title || entry },
 		]"
 		:navigate="navigate">
-		<ConfirmButton
-			v-if="!isNew"
-			label="Delete"
-			icon="lucide-trash-2"
-			:loading="isDeleting"
-			@confirm="remove" />
+		<Dropdown v-if="actions.length" :options="actions" align="end">
+			<template #trigger>
+				<Button label="Actions" :icon-right="lucideIcon('lucide-chevrons-up-down')" />
+			</template>
+		</Dropdown>
 		<Button variant="solid" label="Save" :loading="isSaving" :disabled="isLoading" @click="save" />
 	</CMSHeader>
 
 	<div v-if="isLoading" class="flex flex-1 items-center justify-center">
 		<LoadingIndicator class="size-5 text-ink-gray-5" />
 	</div>
-	<div v-else class="no-scrollbar min-h-0 flex-1 overflow-auto">
-		<div class="m-auto flex w-full max-w-2xl flex-col gap-5 px-5 pb-24 pt-8">
-			<h1 class="truncate text-xl-semibold text-ink-gray-9">
-				{{ isNew ? "New Entry" : doc.title || entry }}
-			</h1>
-			<FieldInput
-				v-for="field in fields"
-				:key="field.fieldname"
-				:field="field"
-				:modelValue="doc[field.fieldname]"
-				@update:modelValue="(value) => setValue(field.fieldname, value)" />
+	<div v-else ref="split" class="flex min-h-0 flex-1">
+		<div
+			class="relative min-w-0"
+			:class="showsPreview ? 'shrink-0 border-r border-outline-gray-1' : 'flex-1'"
+			:style="showsPreview ? { width: `${formWidth}px` } : {}">
+			<!-- as Builder's panel resizer -->
+			<div
+				v-if="showsPreview"
+				class="absolute right-0 top-0 z-10 h-full w-1 hover:cursor-ew-resize"
+				:class="{ 'bg-surface-gray-3': isResizing }"
+				@pointerdown.prevent="startResize" />
+			<div class="no-scrollbar h-full overflow-y-auto">
+				<div class="mx-auto flex w-full max-w-2xl flex-col gap-5 px-5 pb-24 pt-8">
+					<h1 class="truncate text-xl-semibold text-ink-gray-9">
+						{{ isNew ? "New Entry" : doc.title || entry }}
+					</h1>
+					<FieldInput
+						v-for="field in fields"
+						:key="field.fieldname"
+						:field="field"
+						:modelValue="doc[field.fieldname]"
+						@update:modelValue="(value) => setValue(field.fieldname, value)" />
+				</div>
+			</div>
 		</div>
+		<EntryPagePreview v-if="showsPreview" :collection="collection" :entry="doc" />
 	</div>
 </template>
 
 <script setup lang="ts">
-import { Button, call, LoadingIndicator, toast } from "frappe-ui";
-import { computed, ref, toRaw, watch } from "vue";
+import { confirm } from "builder/internal/utils/helpers";
+import { Button, call, Dropdown, LoadingIndicator, toast } from "frappe-ui";
+import { lucideIcon } from "builder";
+import { computed, getCurrentInstance, ref, watch } from "vue";
 import CMSHeader from "./CMSHeader.vue";
-import ConfirmButton from "./ConfirmButton.vue";
-import { slugify, type Collection, type Field, type Navigate } from "./collections";
+import type { Collection, Navigate } from "./collections";
+import { useEntryDraft } from "./entryDraft";
+import { useSaveShortcut } from "./saveShortcut";
+import EntryPagePreview from "./EntryPagePreview.vue";
 import { showError } from "./errors";
 import FieldInput from "./fields/FieldInput.vue";
-import { getEntryResource, getFieldsResource } from "./resources";
 
 /** `entry` is an entry's name, or "new". */
 const props = defineProps<{ collection: Collection; entry: string; navigate: Navigate }>();
 
-const isNew = computed(() => props.entry === "new");
-const fieldsResource = getFieldsResource(props.collection.name);
-const entryResource = isNew.value ? null : getEntryResource(props.collection.name, props.entry);
-const fields = computed<Field[]>(() => fieldsResource.data ?? []);
-const doc = ref<Record<string, any>>({});
-/** Set by the first edit. Until then, a fresher copy from the server replaces the cached one. */
-const isEdited = ref(false);
-const isLoading = computed(() => !fields.value.length || Boolean(entryResource && !entryResource.data));
+const {
+	isNew,
+	fields,
+	doc,
+	saved,
+	isLoading,
+	isSaving,
+	setValue,
+	save: saveDraft,
+} = useEntryDraft(props.collection, props.entry);
 
-watch(
-	() => entryResource?.data,
-	(fresh) => {
-		if (fresh && !isEdited.value) doc.value = structuredClone(toRaw(fresh));
-	},
-	{ immediate: true },
-);
-const isSaving = ref(false);
-const isDeleting = ref(false);
+// the choice holds for every entry, as a view setting
+const PREVIEW_KEY = "builder_cms:entryPreview";
+// off until the user turns it on
+const isPreviewShown = ref(localStorage.getItem(PREVIEW_KEY) === "shown");
+watch(isPreviewShown, (shown) => localStorage.setItem(PREVIEW_KEY, shown ? "shown" : "hidden"));
+const showsPreview = computed(() => isPreviewShown.value && Boolean(props.collection.template_page));
 
-/** A new entry's slug follows its title until the user types a slug of their own. */
-const setValue = (fieldname: string, value: unknown) => {
-	const followsTitle = isNew.value && (doc.value.slug ?? "") === slugify(doc.value.title ?? "");
-	isEdited.value = true;
-	doc.value[fieldname] = value;
-	if (fieldname === "title" && followsTitle) doc.value.slug = slugify(String(value ?? ""));
+// Builder's router gives the editor's address, its base path included. The editor takes the slug from
+// the address, so the page opens on this entry. A new entry has no page data yet
+const router = (getCurrentInstance()?.proxy as any)?.$router;
+const editHref = computed(() => {
+	if (isNew || !props.collection.template_page || !router) return null;
+	const pageId = props.collection.template_page;
+	return router.resolve({ name: "builder", params: { pageId }, query: { slug: saved.value?.slug } })
+		.href as string;
+});
+
+// the form keeps room for its inputs, and the preview for a phone
+const MIN_WIDTH = 360;
+const WIDTH_KEY = "builder_cms:entryFormWidth";
+const formWidth = ref(Number(localStorage.getItem(WIDTH_KEY)) || 480);
+const split = ref<HTMLElement | null>(null);
+const isResizing = ref(false);
+
+/** The handle holds the pointer, so the drag goes on over the preview's frame. */
+const startResize = (event: PointerEvent) => {
+	const handle = event.currentTarget as HTMLElement;
+	const [startX, startWidth] = [event.clientX, formWidth.value];
+	const maxWidth = (split.value?.clientWidth ?? 0) - MIN_WIDTH;
+	const move = (moved: PointerEvent) =>
+		(formWidth.value = Math.max(MIN_WIDTH, Math.min(maxWidth, startWidth + moved.clientX - startX)));
+	const stop = () => {
+		isResizing.value = false;
+		handle.removeEventListener("pointermove", move);
+		localStorage.setItem(WIDTH_KEY, String(formWidth.value));
+	};
+	isResizing.value = true;
+	handle.setPointerCapture(event.pointerId);
+	handle.addEventListener("pointermove", move);
+	handle.addEventListener("lostpointercapture", stop, { once: true });
 };
 
 const save = async () => {
-	isSaving.value = true;
 	try {
-		const document = { ...doc.value, doctype: props.collection.name };
-		const saved = await call(isNew.value ? "frappe.client.insert" : "frappe.client.save", {
-			doc: document,
-		});
+		const result = await saveDraft();
 		toast.success("Saved.");
-		if (isNew.value) props.navigate([props.collection.name, "entries", saved.name], { replace: true });
-		else {
-			doc.value = saved;
-			isEdited.value = false;
-		}
+		if (isNew) props.navigate([props.collection.name, "entries", result.name], { replace: true });
 	} catch (error) {
 		showError(error);
-	} finally {
-		isSaving.value = false;
 	}
 };
 
+useSaveShortcut(save, () => !isLoading.value && !isSaving.value);
+
 const remove = async () => {
-	isDeleting.value = true;
+	if (!(await confirm(`Delete ${doc.value.title || props.entry}? This cannot be undone.`))) return;
 	try {
 		await call("frappe.client.delete", { doctype: props.collection.name, name: props.entry });
 		props.navigate([props.collection.name]);
 	} catch (error) {
 		showError(error);
-	} finally {
-		isDeleting.value = false;
 	}
 };
+
+// window.open keeps this tab as the opener, so the new tab starts with a copy of its session
+// storage, and an editor running a plugin from its dev server opens with that plugin too
+const openEditor = () => editHref.value && window.open(editHref.value, "_blank");
+
+const actions = computed(() =>
+	[
+		props.collection.template_page && {
+			label: isPreviewShown.value ? "Hide Preview" : "Show Preview",
+			icon: lucideIcon(isPreviewShown.value ? "lucide-eye-off" : "lucide-eye"),
+			onClick: () => (isPreviewShown.value = !isPreviewShown.value),
+		},
+		editHref.value && {
+			label: "Edit Template Page",
+			icon: lucideIcon("lucide-layout-template"),
+			onClick: openEditor,
+		},
+		!isNew && { label: "Delete", icon: lucideIcon("lucide-trash-2"), theme: "red", onClick: remove },
+	].filter(Boolean),
+);
 </script>

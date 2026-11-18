@@ -14,5 +14,6 @@ export const H3: MenuItem;
 export const BulletList: MenuItem;
 export const OrderedList: MenuItem;
 export const Blockquote: MenuItem;
+export const InsertImage: MenuItem;
 export const InsertLink: MenuItem;
 export const Separator: MenuItem;
