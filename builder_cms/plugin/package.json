@@ -12,6 +12,7 @@
 		"package": "builder-plugin package"
 	},
 	"devDependencies": {
+		"@framework/ui": "link:../../../frappe/ui",
 		"@vitejs/plugin-vue": "5.2.4",
 		"frappe-builder-plugin-sdk": "link:../../../builder/frontend/plugin-sdk",
 		"frappe-ui": "^1.0.1",
@@ -19,6 +20,7 @@
 		"typescript": "^5.6.3",
 		"vite": "5.4.21",
 		"vue": "^3.5.0",
-		"vue-tsc": "^2.1.10"
+		"vue-tsc": "^2.1.10",
+		"vuedraggable": "4.1.0"
 	}
 }

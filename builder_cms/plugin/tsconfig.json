@@ -13,7 +13,12 @@
 		"noEmit": true,
 		"lib": ["ES2022", "DOM", "DOM.Iterable"],
 		"types": ["vite/client", "frappe-builder-plugin-sdk"],
-		"paths": { "frappe-ui": ["src/frappe-ui.d.ts"], "frappe-ui/editor": ["src/frappe-ui-editor.d.ts"], "frappe-ui/list": ["src/frappe-ui-list.d.ts"] }
+		"paths": {
+			"frappe-ui": ["src/frappe-ui.d.ts"],
+			"frappe-ui/editor": ["src/frappe-ui-editor.d.ts"],
+			"frappe-ui/list": ["src/frappe-ui-list.d.ts"],
+			"@framework/ui/*": ["src/framework-ui.d.ts"]
+		}
 	},
 	"include": ["src/**/*.ts", "src/**/*.vue"]
 }
