@@ -44,6 +44,7 @@ import { lucideIcon } from "builder";
 import { Button } from "frappe-ui";
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import type { Collection } from "./collections";
+import { onListUpdate } from "./resources";
 
 /**
  * The collection's template page with the entry as the form holds it, before Save. Each device keeps
@@ -129,4 +130,11 @@ watch(
 );
 onMounted(render);
 onBeforeUnmount(() => clearTimeout(timer));
+
+// the template page's draft, saved in the editor or by Bob, and the components any page may use
+onListUpdate(
+	() => ["Builder Page"],
+	(pages) => pages.includes(props.collection.template_page) && render(),
+);
+onListUpdate(() => ["Builder Component"], render);
 </script>

@@ -26,6 +26,7 @@ export const toast: {
 	error: (message: string) => void;
 };
 export function createResource(options: Record<string, unknown>): any;
+export function getCachedResource(cacheKey: unknown): any;
 export function createListResource(options: Record<string, unknown>): any;
 export function call<T = any>(method: string, params?: Record<string, unknown>): Promise<T>;
 export function upload(file: File, options?: Record<string, unknown>): Promise<{ file_url: string }>;

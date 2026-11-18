@@ -32,7 +32,7 @@ import { collections, type Navigate } from "./collections";
 import EntryForm from "./EntryForm.vue";
 import MapDoctypeForm from "./MapDoctypeForm.vue";
 import { getErrorMessage } from "./errors";
-import { collectionsResource } from "./resources";
+import { collectionsResource, useCollectionUpdates } from "./resources";
 
 /** The path is ["new"], ["map"], [collection], [collection, "settings"], or [collection, "entries", entry or "new"]. */
 const props = defineProps<{ path: string[]; navigate: Navigate }>();
@@ -45,4 +45,5 @@ const error = computed(() =>
 const collection = computed(() => collections.value.find((row) => row.name === props.path[0]));
 
 onMounted(() => collectionsResource.reload());
+useCollectionUpdates();
 </script>

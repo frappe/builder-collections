@@ -116,7 +116,7 @@ import { collections, getDeskUrl, isMapped, type Collection, type Navigate } fro
 import EmptyState from "./EmptyState.vue";
 import { useEntryListView, useReferenceTitles } from "./entryListView";
 import { showError } from "./errors";
-import { getCountResource, getEntriesResource, getFieldsResource } from "./resources";
+import { getCountResource, getEntriesResource, getFieldsResource, onListUpdate } from "./resources";
 
 const props = defineProps<{ collection: Collection; navigate: Navigate }>();
 
@@ -256,6 +256,7 @@ const openImport = () =>
 		"_blank",
 	);
 
+onListUpdate(() => [props.collection.name], load);
 watch([() => view.filters.wire.value, () => view.sort.orderBy.value, fields, pageLength], load, {
 	immediate: true,
 });

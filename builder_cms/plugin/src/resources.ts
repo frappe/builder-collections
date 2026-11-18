@@ -1,4 +1,6 @@
-import { createListResource, createResource } from "frappe-ui";
+import { useBuilderStore } from "builder";
+import { createListResource, createResource, getCachedResource } from "frappe-ui";
+import { onUnmounted, watch } from "vue";
 import type { Collection, Field } from "./collections";
 
 /**
@@ -31,6 +33,47 @@ export const collectionsResource: Resource<Collection[]> = createResource({
 	cache: key("collections"),
 	auto: true,
 });
+
+/**
+ * Calls back with the names of changed records of the given DocTypes, while the calling component is
+ * mounted. It works for every change: from Bob, Desk, or another tab. Frappe sends `list_update` to each
+ * DocType's room on a save or a delete. A burst, such as an import, comes as one call.
+ */
+export const onListUpdate = (doctypes: () => string[], callback: (names: string[]) => void) => {
+	const { realtime } = useBuilderStore();
+	const names = new Set<string>();
+	let timer: ReturnType<typeof setTimeout> | undefined;
+	const listener = (update: { doctype: string; name: string }) => {
+		if (!doctypes().includes(update.doctype)) return;
+		names.add(update.name);
+		clearTimeout(timer);
+		timer = setTimeout(() => {
+			callback([...names]);
+			names.clear();
+		}, 300);
+	};
+	// not the editor's doctype_subscribe: it drops a second room asked for within a second.
+	// The rooms stay joined, as leaving one could stop another view on the same DocType.
+	watch(doctypes, (list) => list.forEach((doctype) => realtime.emit("doctype_subscribe", doctype)), {
+		immediate: true,
+	});
+	realtime.on("list_update", listener);
+	onUnmounted(() => {
+		clearTimeout(timer);
+		realtime.off("list_update", listener);
+	});
+};
+
+/** Keeps the collections, and the fields already loaded, fresh while the CMS is open. */
+export const useCollectionUpdates = () =>
+	onListUpdate(
+		() => ["CMS Collection", "CMS Mapped Collection"],
+		(names) => {
+			collectionsResource.reload();
+			// only fields a view loaded: a deleted collection has none to ask for
+			names.forEach((name) => getCachedResource(key("fields", name))?.reload());
+		},
+	);
 
 export const getFieldsResource = (collection: string): Resource<Field[]> =>
 	createResource({

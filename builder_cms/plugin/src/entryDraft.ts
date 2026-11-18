@@ -1,7 +1,7 @@
 import { call } from "frappe-ui";
 import { computed, ref, toRaw, watch } from "vue";
 import { slugify, type Collection, type Field } from "./collections";
-import { getEntryResource, getFieldsResource } from "./resources";
+import { getEntryResource, getFieldsResource, onListUpdate } from "./resources";
 
 /** An entry being edited: its fields, a copy to change, and its save. `entry` is a name, or "new". */
 export const useEntryDraft = (collection: Collection, entry: string) => {
@@ -17,6 +17,11 @@ export const useEntryDraft = (collection: Collection, entry: string) => {
 	const isLoading = computed(() => !fields.value.length || Boolean(entryResource && !entryResource.data));
 	const isSaving = ref(false);
 
+	// a change from elsewhere replaces the form only until the first edit, as the watch below does
+	onListUpdate(
+		() => [collection.name],
+		(names) => names.includes(entry) && entryResource?.reload(),
+	);
 	watch(
 		() => entryResource?.data,
 		(fresh) => {
