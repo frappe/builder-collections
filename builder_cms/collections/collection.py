@@ -49,6 +49,8 @@ class CollectionBase(Document):
 	def update_fields(self, add=(), change=(), remove=(), order=()) -> None:
 		self.check_permission("write")
 		self.schema.update_fields(list(add), list(change), list(remove), list(order))
+		# the change saves only the DocType, whose room readers cannot join
+		self.notify_update()
 
 	def assert_name_free(self) -> None:
 		"""A name in both tables would make a lookup find two collections."""

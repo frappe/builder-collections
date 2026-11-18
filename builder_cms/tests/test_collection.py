@@ -1,6 +1,8 @@
 # Copyright (c) 2026, stravo1 and contributors
 # For license information, please see license.txt
 
+from unittest.mock import patch
+
 import frappe
 
 from builder_cms.builder_cms.doctype.cms_collection.cms_collection import CMSCollection
@@ -61,6 +63,18 @@ class TestCollection(CMSTestCase):
 
 		self.assertFalse(frappe.db.exists("DocType", collection.name))
 		self.assertFalse(frappe.db.exists("Builder Page", page))
+
+	def test_a_field_change_tells_open_views(self):
+		collection = self.make_collection([])
+
+		with patch("frappe.publish_realtime") as publish:
+			collection.update_fields(add=[{"label": "Featured", "fieldtype": "Check"}])
+
+		updates = [call.args[1] for call in publish.call_args_list if call.args[0] == "list_update"]
+		self.assertIn(
+			{"doctype": "CMS Collection", "name": collection.name},
+			[{"doctype": update["doctype"], "name": update["name"]} for update in updates],
+		)
 
 	def test_fields_are_added_changed_and_removed(self):
 		collection = self.make_collection([{"label": "Teaser", "fieldtype": "Small Text"}])
