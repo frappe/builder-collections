@@ -1,44 +1,28 @@
 """Bob's tools for collections. Most run at once. What deletes data, a collection or a field and
 its values, is proposed, and runs only when the user approves it."""
 
-import json
-
 import frappe
 from builder.ai.agent import pending
 
 from builder_cms import api
-from builder_cms.agent import actions
+from builder_cms.agent import actions, as_json
 from builder_cms.collections import access, registry
-from builder_cms.collections.registry import MAPPED_COLLECTION_DOCTYPE
+from builder_cms.collections.registry import COLLECTION_DOCTYPE, MAPPED_COLLECTION_DOCTYPE
 from builder_cms.collections.schema import FIELD_TYPES
 
-
-def as_json(value) -> str:
-	return json.dumps(value, default=str)
-
-
-def describe(collection) -> dict:
-	return {
-		"name": collection.name,
-		"label": collection.label,
-		"url": collection.url,
-		"source": "mapped" if collection.doctype == MAPPED_COLLECTION_DOCTYPE else "cms",
-		"template_page": collection.template_page,
-	}
+# where a collection's entries live, in Bob's words
+SOURCES = {COLLECTION_DOCTYPE: "cms", MAPPED_COLLECTION_DOCTYPE: "mapped"}
 
 
 def list_collections(ctx, args: dict) -> str:
-	return as_json(
-		[
-			{**row, "source": "mapped" if row["doctype"] == MAPPED_COLLECTION_DOCTYPE else "cms"}
-			for row in registry.get_collections()
-		]
-	)
+	return as_json([{**row, "source": SOURCES[row["doctype"]]} for row in registry.get_collections()])
 
 
 def get_collection(ctx, args: dict) -> str:
 	collection = registry.get_collection(args.get("collection"))
-	return as_json({**describe(collection), "fields": collection.fields})
+	keys = ("name", "label", "url", "template_page")
+	described = {key: collection.get(key) for key in keys}
+	return as_json({**described, "source": SOURCES[collection.doctype], "fields": collection.fields})
 
 
 def check_fields(fields: list[dict]) -> str | None:
@@ -72,7 +56,7 @@ def create_collection(ctx, args: dict) -> str:
 
 def change_fields(ctx, args: dict) -> str | None:
 	collection = registry.get_collection(args.get("collection"))
-	if collection.doctype == MAPPED_COLLECTION_DOCTYPE:
+	if collection.is_mapped:
 		return "DECLINED: a mapped collection's fields come from its DocType, and change in Desk."
 	if not collection.has_permission("write"):
 		return pending.not_permitted(f"change the fields of {collection.label}")
@@ -94,7 +78,7 @@ def request_delete_collection(ctx, args: dict) -> str | None:
 	collection = registry.get_collection(args.get("collection"))
 	if not collection.has_permission("delete"):
 		return pending.not_permitted(f"delete {collection.label}")
-	if collection.doctype == MAPPED_COLLECTION_DOCTYPE:
+	if collection.is_mapped:
 		summary = f"Remove the collection '{collection.label}'? Its records stay in Desk."
 	else:
 		count = frappe.db.count(collection.name)

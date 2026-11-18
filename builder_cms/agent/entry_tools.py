@@ -1,20 +1,14 @@
 """Bob's tools for entries, with the user's own permissions, as the dashboard has them.
 Reads and saves run at once. Deleting entries is proposed, and runs only when the user approves."""
 
-import json
-
 import frappe
 from builder.ai.agent import pending
 
+from builder_cms.agent import as_json
 from builder_cms.collections import registry
 from builder_cms.collections.query import to_frappe_query
 from builder_cms.collections.references import get_multi_references
-from builder_cms.collections.registry import MAPPED_COLLECTION_DOCTYPE
 from builder_cms.collections.schema import slugify
-
-
-def as_json(value) -> str:
-	return json.dumps(value, default=str)
 
 
 def list_entries(ctx, args: dict) -> str:
@@ -36,10 +30,7 @@ def get_entry(ctx, args: dict) -> str:
 	doc = frappe.get_doc(collection.name, args.get("entry"))
 	doc.check_permission("read")
 	values = doc.as_dict()
-	entry = {
-		"name": doc.name,
-		**{field["fieldname"]: values.get(field["fieldname"]) for field in collection.fields},
-	}
+	entry = {"name": doc.name, **{fieldname: values.get(fieldname) for fieldname in collection.fieldnames}}
 	# a multi-reference is a list of entry names
 	for fieldname, reference in get_multi_references(collection.schema).items():
 		entry[fieldname] = reference.to_names(values.get(fieldname))
@@ -48,7 +39,7 @@ def get_entry(ctx, args: dict) -> str:
 
 def to_doc_values(collection, values: dict) -> dict:
 	"""The entry's values as the DocType stores them. A multi-reference takes entry names."""
-	known = {field["fieldname"] for field in collection.fields}
+	known = set(collection.fieldnames)
 	if unknown := set(values) - known:
 		frappe.throw(
 			f"{collection.label} has no fields {', '.join(sorted(unknown))}. It has {', '.join(sorted(known))}."
@@ -63,7 +54,7 @@ def to_doc_values(collection, values: dict) -> dict:
 def save_entry(ctx, args: dict) -> str:
 	"""Creates an entry, or with `entry`, changes one. A new entry's slug follows its title."""
 	collection = registry.get_collection(args.get("collection"))
-	if collection.doctype == MAPPED_COLLECTION_DOCTYPE:
+	if collection.is_mapped:
 		return f"DECLINED: {collection.label} is mapped, so its records are edited in Desk."
 	values = to_doc_values(collection, args.get("values") or {})
 	if args.get("entry"):
