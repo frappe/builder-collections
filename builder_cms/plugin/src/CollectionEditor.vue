@@ -95,7 +95,6 @@ import { computed, onMounted, ref } from "vue";
 import CMSHeader from "./CMSHeader.vue";
 import { toField, useCollectionDraft, type DraftField } from "./collectionDraft";
 import {
-	cms,
 	isMapped,
 	isReference,
 	loadCollections,
@@ -104,6 +103,7 @@ import {
 	type Navigate,
 } from "./collections";
 import ConfirmButton from "./ConfirmButton.vue";
+import { cms } from "./resources";
 import EntryPreview from "./EntryPreview.vue";
 import { showError } from "./errors";
 import { useSaveShortcut } from "./saveShortcut";

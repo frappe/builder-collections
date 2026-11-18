@@ -1,7 +1,7 @@
 import { blockController, blockTemplates, lucideIcon, propertySections } from "builder";
-import { computed, shallowRef, watch } from "vue";
-import { collections, type Field } from "../collections";
-import { getFieldsResource, getListEntriesResource, type Resource } from "../resources";
+import { computed } from "vue";
+import { collections } from "../collections";
+import { getFieldsResource, getListEntriesResource, useResourceFor } from "../resources";
 import CollectionListOptions from "./CollectionListOptions.vue";
 import { DEFAULT_LIMIT, findEntryList, getDefaultOptions, makeEntryList } from "./entryLists";
 import { registerTemplatePageItems } from "./templatePage";
@@ -12,19 +12,13 @@ export const registerEditorItems = () => {
 
 	// a new list shows the first collection, so it has entries at once. The right panel picks another
 	const firstCollection = computed(() => collections.value[0]);
-	const firstFields = shallowRef<Resource<Field[]> | null>(null);
-	const firstEntries = shallowRef<Resource<Record<string, unknown>[]> | null>(null);
-	watch(
-		firstCollection,
-		(row) => {
-			firstFields.value = row ? getFieldsResource(row.name) : null;
-			firstEntries.value = row
-				? getListEntriesResource({ collection: row.name, limit: DEFAULT_LIMIT, filters: [] })
-				: null;
-			firstEntries.value?.reload();
-		},
-		{ immediate: true },
-	);
+	const firstName = () => firstCollection.value?.name;
+	const firstFields = useResourceFor(firstName, getFieldsResource);
+	const firstEntries = useResourceFor(firstName, (collection) => {
+		const resource = getListEntriesResource({ collection, limit: DEFAULT_LIMIT, filters: [] });
+		resource.reload();
+		return resource;
+	});
 	blockTemplates.register({
 		name: "cms-collection-list",
 		label: "Collection List",

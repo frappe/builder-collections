@@ -48,15 +48,16 @@
 
 <script setup lang="ts">
 import { Button, Combobox, FormControl, MultiSelect } from "frappe-ui";
-import { computed, ref, shallowRef, watch } from "vue";
+import { computed, ref, watch } from "vue";
 import CMSHeader from "./CMSHeader.vue";
-import { cms, loadCollections, slugify, type Navigate } from "./collections";
+import { loadCollections, slugify, type Navigate } from "./collections";
 import { showError } from "./errors";
 import {
+	cms,
 	getDoctypeFieldsResource,
 	getMappableDoctypesResource,
+	useResourceFor,
 	type DoctypeField,
-	type Resource,
 } from "./resources";
 import { useSaveShortcut } from "./saveShortcut";
 
@@ -71,9 +72,7 @@ const publicFields = ref<string[]>([]);
 const slugField = ref("name");
 const publishedField = ref<string | null>(null);
 
-// a resource is made in a watcher, as making one inside a computed changes what the computed reads
-const fieldsResource = shallowRef<Resource<DoctypeField[]> | null>(null);
-watch(doctype, (name) => (fieldsResource.value = name ? getDoctypeFieldsResource(name) : null));
+const fieldsResource = useResourceFor(() => doctype.value, getDoctypeFieldsResource);
 const fields = computed(() => fieldsResource.value?.data ?? []);
 
 const toOption = (field: DoctypeField) => ({ label: field.label || field.fieldname, value: field.fieldname });

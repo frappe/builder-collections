@@ -33,9 +33,9 @@
 <script setup lang="ts">
 import { lucideIcon, usePageStore } from "builder";
 import { Button, Combobox } from "frappe-ui";
-import { computed, ref, shallowRef, watch } from "vue";
+import { computed, ref, watch } from "vue";
 import { getDeskUrl, isMapped, type Collection } from "../collections";
-import { getListEntriesResource, type Resource } from "../resources";
+import { getListEntriesResource, useResourceFor } from "../resources";
 import EntryEditDialog from "./EntryEditDialog.vue";
 
 /** Picks the entry a template page shows in the editor, and edits it. Picking fills `:slug`, as Builder's URL Variables do. */
@@ -43,14 +43,13 @@ const props = defineProps<{ collection: Collection }>();
 const pageStore = usePageStore();
 const LIMIT = 200;
 
-const entriesResource = shallowRef<Resource<Record<string, any>[]> | null>(null);
-watch(
+const entriesResource = useResourceFor(
 	() => props.collection.name,
 	(collection) => {
-		entriesResource.value = getListEntriesResource({ collection, limit: LIMIT, filters: [] });
-		entriesResource.value.reload();
+		const resource = getListEntriesResource({ collection, limit: LIMIT, filters: [] });
+		resource.reload();
+		return resource;
 	},
-	{ immediate: true },
 );
 const entries = computed(() => entriesResource.value?.data ?? []);
 const entryOptions = computed(() =>

@@ -33,7 +33,7 @@ import { lucideIcon } from "builder";
 import { Button, Dropdown } from "frappe-ui";
 import { ref } from "vue";
 import CMSHeader from "./CMSHeader.vue";
-import { getDeskUrl, isMapped, type Collection, type Navigate } from "./collections";
+import { getDeskUrl, isMapped, useTemplatePageHref, type Collection, type Navigate } from "./collections";
 import EntryList from "./EntryList.vue";
 
 const props = defineProps<{ collection: Collection; navigate: Navigate }>();
@@ -41,6 +41,7 @@ const props = defineProps<{ collection: Collection; navigate: Navigate }>();
 const entryList = ref<InstanceType<typeof EntryList>>();
 
 const openInDesk = () => window.open(getDeskUrl(props.collection.name), "_blank");
+const templatePageHref = useTemplatePageHref()(props.collection);
 
 const moreOptions = [
 	{
@@ -51,7 +52,7 @@ const moreOptions = [
 	{
 		label: "Edit Template Page",
 		icon: lucideIcon("lucide-layout-template"),
-		onClick: () => window.location.assign(`/builder/page/${props.collection.template_page}`),
+		onClick: () => templatePageHref && window.location.assign(templatePageHref),
 	},
 ];
 </script>

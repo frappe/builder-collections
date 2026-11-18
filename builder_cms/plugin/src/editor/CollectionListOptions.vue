@@ -45,12 +45,12 @@
 <script setup lang="ts">
 import { BasePropertyControl, OptionToggle, type Block } from "builder";
 import { Combobox, MultiSelect } from "frappe-ui";
-import { computed, ref, shallowRef, watch } from "vue";
-import { collections, type Field } from "../collections";
+import { computed, ref, watch } from "vue";
+import { collections } from "../collections";
 import { showError } from "../errors";
 import FilterButton from "../FilterButton.vue";
 import { isComplete, type Condition } from "../filters";
-import { getFieldsResource, getListEntriesResource, type Resource } from "../resources";
+import { getFieldsResource, getListEntriesResource, useResourceFor } from "../resources";
 import { getDefaultFields, getEntryListBlock, isShown } from "./entryBlocks";
 import {
 	getListOptions,
@@ -73,13 +73,7 @@ const options = computed(() => getListOptions(props.list));
 const collectionOptions = computed(() =>
 	collections.value.map((row) => ({ label: row.label, value: row.name })),
 );
-// a resource is made in a watcher, as making one inside a computed changes what the computed reads
-const fieldsResource = shallowRef<Resource<Field[]> | null>(null);
-watch(
-	() => options.value.collection,
-	(collection) => (fieldsResource.value = getFieldsResource(collection)),
-	{ immediate: true },
-);
+const fieldsResource = useResourceFor(() => options.value.collection, getFieldsResource);
 const fields = computed(() => fieldsResource.value?.data ?? []);
 const fieldOptions = computed(() =>
 	fields.value.filter(isShown).map((field) => ({ label: field.label, value: field.fieldname })),

@@ -50,9 +50,9 @@
 import { confirm } from "builder/internal/utils/helpers";
 import { Button, call, Dropdown, LoadingIndicator, toast } from "frappe-ui";
 import { lucideIcon } from "builder";
-import { computed, getCurrentInstance, ref, watch } from "vue";
+import { computed, ref, watch } from "vue";
 import CMSHeader from "./CMSHeader.vue";
-import type { Collection, Navigate } from "./collections";
+import { useTemplatePageHref, type Collection, type Navigate } from "./collections";
 import { useEntryDraft } from "./entryDraft";
 import { useSaveShortcut } from "./saveShortcut";
 import EntryPagePreview from "./EntryPagePreview.vue";
@@ -80,15 +80,9 @@ const isPreviewShown = ref(localStorage.getItem(PREVIEW_KEY) === "shown");
 watch(isPreviewShown, (shown) => localStorage.setItem(PREVIEW_KEY, shown ? "shown" : "hidden"));
 const showsPreview = computed(() => isPreviewShown.value && Boolean(props.collection.template_page));
 
-// Builder's router gives the editor's address, its base path included. The editor takes the slug from
-// the address, so the page opens on this entry. A new entry has no page data yet
-const router = (getCurrentInstance()?.proxy as any)?.$router;
-const editHref = computed(() => {
-	if (isNew || !props.collection.template_page || !router) return null;
-	const pageId = props.collection.template_page;
-	return router.resolve({ name: "builder", params: { pageId }, query: { slug: saved.value?.slug } })
-		.href as string;
-});
+// a new entry has no page data yet
+const getTemplatePageHref = useTemplatePageHref();
+const editHref = computed(() => (isNew ? null : getTemplatePageHref(props.collection, saved.value?.slug)));
 
 // the form keeps room for its inputs, and the preview for a phone
 const MIN_WIDTH = 360;

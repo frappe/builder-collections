@@ -1,9 +1,6 @@
 import { usePageStore } from "builder";
-import { call } from "frappe-ui";
-import { computed, shallowRef, watch } from "vue";
-import { collectionsResource, getFieldsResource, type Resource } from "./resources";
-
-const API = "builder_cms.api";
+import { computed, getCurrentInstance } from "vue";
+import { collectionsResource, getFieldsResource, useResourceFor } from "./resources";
 
 export type Collection = {
 	name: string;
@@ -85,8 +82,6 @@ export const isReference = (fieldtype: string) => ["Link", "Table MultiSelect"].
 /** The fields every owned collection has. They cannot change or go. */
 export const STANDARD_FIELDS = ["title", "slug", "published"];
 
-export const cms = (method: string, params?: Record<string, unknown>) => call(`${API}.${method}`, params);
-
 export const collections = computed<Collection[]>(() => collectionsResource.data ?? []);
 
 export const loadCollections = () => collectionsResource.reload();
@@ -102,17 +97,26 @@ export const slugify = (text: string) =>
 /** The Desk address of a mapped entry. Mapped entries are edited there. */
 export const getDeskUrl = (doctype: string, name = "") => `/app/${slugify(doctype)}/${name}`;
 
+/**
+ * The editor's address of a collection's template page, opened on the entry with `slug`. Builder's
+ * router gives it with the base path. The editor reads the slug from the query. Call it in setup.
+ */
+export const useTemplatePageHref = () => {
+	const router = (getCurrentInstance()?.proxy as any)?.$router;
+	return (collection: Collection, slug?: string): string | null => {
+		if (!collection.template_page || !router) return null;
+		const params = { pageId: collection.template_page };
+		return router.resolve({ name: "builder", params, query: { slug } }).href;
+	};
+};
+
 /** The collection whose template page is open in the editor, with its fields, for the entry details template. */
 export const useTemplateCollection = () => {
 	const pageStore = usePageStore();
 	const collection = computed(() =>
 		collections.value.find((row) => row.template_page === pageStore.activePage?.name),
 	);
-	// a resource per collection, asked for once each time the collection changes
-	const fieldsResource = shallowRef<Resource<Field[]> | null>(null);
-	watch(collection, (current) => (fieldsResource.value = current ? getFieldsResource(current.name) : null), {
-		immediate: true,
-	});
+	const fieldsResource = useResourceFor(() => collection.value?.name, getFieldsResource);
 	const fields = computed(() => fieldsResource.value?.data ?? []);
 	return { collection, fields };
 };

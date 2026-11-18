@@ -1,6 +1,6 @@
 import { useBuilderStore } from "builder";
-import { createListResource, createResource, getCachedResource } from "frappe-ui";
-import { onUnmounted, watch } from "vue";
+import { call, createListResource, createResource, getCachedResource } from "frappe-ui";
+import { onUnmounted, shallowRef, watch } from "vue";
 import type { Collection, Field } from "./collections";
 
 /**
@@ -10,6 +10,11 @@ import type { Collection, Field } from "./collections";
  * frappe-ui cache, so each key starts with the app's name.
  */
 const key = (...parts: string[]) => ["builder_cms", ...parts];
+
+const API = "builder_cms.api";
+
+/** Calls a CMS API method, such as `cms("update_fields", {...})`, for a write or a one-off read. */
+export const cms = (method: string, params?: Record<string, unknown>) => call(`${API}.${method}`, params);
 
 export type Resource<T> = {
 	data: T | null;
@@ -28,8 +33,21 @@ export type ListResource<T> = {
 	next: () => void;
 };
 
+/**
+ * The resource for what `source` names now, made again when it changes, or null while it names nothing.
+ * A resource is made in a watcher, as making one inside a computed changes what the computed reads.
+ */
+export const useResourceFor = <Source, Made>(
+	source: () => Source | null | undefined,
+	make: (value: Source) => Made,
+) => {
+	const resource = shallowRef<Made | null>(null);
+	watch(source, (value) => (resource.value = value ? make(value) : null), { immediate: true });
+	return resource;
+};
+
 export const collectionsResource: Resource<Collection[]> = createResource({
-	url: "builder_cms.api.get_collections",
+	url: `${API}.get_collections`,
 	cache: key("collections"),
 	auto: true,
 });
@@ -77,7 +95,7 @@ export const useCollectionUpdates = () =>
 
 export const getFieldsResource = (collection: string): Resource<Field[]> =>
 	createResource({
-		url: "builder_cms.api.get_fields",
+		url: `${API}.get_fields`,
 		params: { collection },
 		cache: key("fields", collection),
 		auto: true,
@@ -123,23 +141,23 @@ export const getListEntriesResource = ({
 	collection: string;
 	limit: number;
 	filters: unknown[];
-}): Resource<Record<string, unknown>[]> =>
+}): Resource<Record<string, any>[]> =>
 	createResource({
-		url: "builder_cms.api.get_list_entries",
+		url: `${API}.get_list_entries`,
 		params: { collection, limit, filters },
 		cache: key("list", collection, String(limit), JSON.stringify(filters)),
 	});
 
 /** What this user may do in the CMS. Only a manager maps an existing DocType. */
 export const accessResource: Resource<{ is_manager: boolean; can_create: boolean }> = createResource({
-	url: "builder_cms.api.get_access",
+	url: `${API}.get_access`,
 	cache: key("access"),
 	auto: true,
 });
 
 export const getMappableDoctypesResource = (): Resource<string[]> =>
 	createResource({
-		url: "builder_cms.api.get_mappable_doctypes",
+		url: `${API}.get_mappable_doctypes`,
 		cache: key("mappable-doctypes"),
 		auto: true,
 	});
@@ -148,7 +166,7 @@ export type DoctypeField = { fieldname: string; label: string; fieldtype: string
 
 export const getDoctypeFieldsResource = (doctype: string): Resource<DoctypeField[]> =>
 	createResource({
-		url: "builder_cms.api.get_doctype_fields",
+		url: `${API}.get_doctype_fields`,
 		params: { doctype },
 		cache: key("doctype-fields", doctype),
 		auto: true,
