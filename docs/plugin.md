@@ -1,0 +1,177 @@
+# The Builder plugin
+
+`builder_cms/plugin/` is a Vue plugin that runs inside Builder's editor app, with the access of the user who opens the editor. It is built with `frappe-builder-plugin-sdk`. The app ships it through `builder_plugins = ["plugin"]`, so installing the app installs the plugin.
+
+| | |
+| --- | --- |
+| Name | `stravo1/builder-cms` (`manifest.json`) |
+| Entry | `main.js`, built into `builder_cms/public/builder_plugins/plugin` (gitignored) |
+| Shared by Builder | `builder`, `vue`, `pinia`, `frappe-ui`, `frappe-ui/editor`, `frappe-ui/list`. The build never bundles these |
+| Bundled | `@framework/ui` list view modules and `vuedraggable` (see [The build](#the-build)) |
+
+## What it registers
+
+`src/main.ts` calls Builder's registries. All of them are on Builder's `develop`.
+
+| Registry | Item | File |
+| --- | --- | --- |
+| `dashboardItems` | The `cms` view, "CMS" in the dashboard sidebar, at `/builder/dashboard/cms/<path>` | `CMSView.vue` |
+| `blockTemplates` | "Collection List" in the CMS group | `editor/index.ts` |
+| `blockTemplates` | "Entry Details" in the CMS group, on a template page only | `editor/templatePage.ts` |
+| `blockTemplates` | One template per field in a "Fields" group, on a template page only | `editor/templatePage.ts` |
+| `propertySections` | "Collection List" options at the top of the right panel, when a list is selected | `editor/index.ts` |
+| `toolbarItems` | The preview entry picker and the edit pencil, on a template page only | `editor/PreviewEntry.vue` |
+| `setOpenHandler` | "Open" on the plugin goes to the CMS view | `main.ts` |
+
+It also imports Builder's `confirm` from `builder/internal/utils/helpers`. That is a private module, so a Builder change can break it without notice.
+
+## The dashboard view
+
+`CMSView.vue` picks the screen from the path that Builder gives it. `navigate(path)` goes to `/dashboard/cms/<path>`, so each screen has its own address and the back button works.
+
+| Path | Screen |
+| --- | --- |
+| `[]` | `collection/CollectionList.vue` |
+| `["new"]` | `collection/CollectionEditor.vue`, for a new collection |
+| `["map"]` | `collection/MapDoctypeForm.vue` |
+| `[collection]` | `entry/CollectionPage.vue` with `entry/EntryList.vue` |
+| `[collection, "settings"]` | `collection/CollectionEditor.vue`, for a saved collection |
+| `[collection, "entries", name or "new"]` | `entry/EntryForm.vue` |
+
+`CMSHeader.vue` is the toolbar of every screen: crumbs on the left, actions on the right, as Builder's dashboard toolbar.
+
+### Collections list
+
+- `list/RecordList.vue` looks like Frappe's list: a sticky header, full-width row dividers, and the count in a footer. A click with a modifier key opens the row in a new tab.
+- The registry gives every collection at once, so the list filters and sorts in the browser (`list/filters.ts` `matchesCondition`).
+- Controls are copies of Desk's: `list/QuickFilter.vue`, a Source select (Any, CMS, Mapped), `list/FilterButton.vue` and `list/SortButton.vue`. Frappe's own controls cannot be used, because this list joins two DocTypes.
+- "New Collection" is Desk's split Add button. The chevron shows only to managers (`get_access().is_manager`) and offers "Map a DocType".
+
+### Collection editor
+
+`collection/CollectionEditor.vue` copies Desk's DocType form builder. Desk's own form builder cannot be imported, because it is a Desk bundle on a Pinia store and `frm`.
+
+- Two tabs. **Fields** shows the fields as the entry form shows them, in rounded cards (`fields/FieldList.vue`). **Settings** holds the name, the address and Delete Collection. A new collection opens on Settings.
+- A card's label is an inline input. An empty label shows "No Label (Type)" in amber, and Save stays disabled.
+- A card has only a drag handle: always on the selected card, on hover otherwise. Title and Slug stay first.
+- **Add Field** opens `fields/FieldTypeMenu.vue`, a searchable `Combobox`. The new field is selected and its label gets the cursor.
+- The right column (`fields/FieldSettings.vue`) edits the selected field: label, required, the quick filter, and the collection a reference links to. Delete Field or Discard is here too.
+- **Show Preview** swaps the cards for `collection/EntryPreview.vue`, the entry form with disabled inputs.
+- `collection/collectionDraft.ts` (`useCollectionDraft`) keeps every edit until Save. A new collection is made in one `create_collection` call. A saved one sends only what changed: `update_collection`, then one `update_fields` with `add`, `change`, `remove` and `order`. New fields carry a `key`, so `order` can name them before they have a fieldname.
+- A mapped collection's fields only show. They change in Desk.
+
+### Map a DocType
+
+`collection/MapDoctypeForm.vue` is a page, not a dialog. It asks for the DocType, a name, a URL, the fields pages may show, the slug field (`name` or a unique field) and the published field (a Check, or none so the CMS adds `cms_published`). Then it calls `map_doctype`.
+
+### Entries list
+
+`entry/EntryList.vue` uses Frappe's list view from `@framework/ui`: `useListView`, `QuickFilter`, `Filter`, `SortBy`, `ColumnSettings`, `List` and `ListFooter`. The columns and quick filters come from the DocType, as on Desk.
+
+- **Saved layout.** `entry/entryListView.ts` (`useEntryListView`) saves the sort, and the columns once the user changes them, in Frappe's user settings under the key `builder_cms`. Desk keeps its own keys there. Filters are not saved, so a list never opens on old filters that hide entries. Default columns are not saved, so fields added later still show.
+- **Status.** A select (Any status, Published, Draft) before the quick filters. Frappe shows a Check quick filter as a box, which cannot ask for drafts. The select writes `published equals Yes/No` into the same filter list, so the Filter count and Clear All cover it.
+- **Quick filters.** Each field's "In Standard Filter". Title always has it, and a reference starts with it. An owned collection hides Frappe's "Name" filter, because the name is a hash.
+- **References** show the target entry's title, not its name (`useReferenceTitles`, one `name in` query per reference column). A mapped target has no title, so it keeps the name.
+- **Images** show as small thumbnails.
+- **Loading.** A spinner in the empty slot until the first answer. No skeletons.
+- **Actions.** While rows are selected, the header shows an Actions menu in place of New Entry, as Desk does. Edit (`entry/BulkEdit.vue`, Frappe's `submit_cancel_or_update_docs`), Export (a CSV from `frappe.desk.reportview.export_query`) and Delete (`frappe.desk.reportview.delete_items`, after Builder's `confirm`). A multi-reference cannot be bulk edited.
+- **Import.** An empty collection links to Desk's Data Import, set to this DocType.
+- A mapped collection's main button is "Open in Desk".
+
+### Entry form
+
+`entry/EntryForm.vue` edits one entry with `fields/FieldInput.vue`, which picks an input per field type:
+
+| Field type | Input |
+| --- | --- |
+| Text Editor | `fields/RichTextInput.vue`: frappe-ui's TipTap editor from `frappe-ui/editor`. Images upload |
+| Attach Image | `fields/ImageInput.vue`: Builder's image picker look. Drop or pick a file. Upload, Replace and Remove |
+| Link | A searchable `Combobox` of the target's entries |
+| Table MultiSelect | A `MultiSelect` of the target's entries |
+| Others | `FormControl` of the matching type |
+
+- Uploads use frappe-ui `upload()` as public files in `Home/Builder Uploads`, through Frappe's `upload_file`. So CMS roles without Builder Page write can upload.
+- `entry/entryDraft.ts` (`useEntryDraft`) owns load, edit and save. The dashboard form and the editor's edit dialog both use it. A new entry's slug follows its title until the user types a slug. A fresher copy from the server replaces the form only until the first edit.
+- `saveShortcut.ts`: Cmd+S (Ctrl+S) saves while Save could be clicked. It works on the entry form, the edit dialog, the collection editor and Map a DocType.
+- The Actions menu has Show Preview, Edit Template Page and Delete.
+- **Edit Template Page** opens the editor at `/page/<template>?slug=<saved slug>` with `window.open`. The new tab gets a copy of this tab's sessionStorage, so a dev plugin loads there too.
+
+### Entry page preview
+
+`entry/EntryPagePreview.vue` shows the template page with the form's values, before Save. It calls `get_entry_preview_html` 400 ms after typing stops (see [pages.md](pages.md#the-entry-preview)).
+
+- Devices: Desktop 1400x875, Tablet 800x1067, Mobile 420x910, scaled to fit, and Fill (the default), which gives the page the whole pane.
+- The device buttons sit in a floating toolbar, as in Builder's preview.
+- A slower answer to an older edit never replaces a newer one. The frame keeps its scroll position across renders.
+- The form and the preview split with a divider that uses pointer capture, so the iframe cannot take the drag. The width and the on or off choice are kept in localStorage. The preview starts hidden.
+- It renders again when the template page or any Builder Component changes.
+
+## The editor items
+
+### Template page
+
+`editor/templatePage.ts`, through `useTemplateCollection()`, which finds the collection whose `template_page` is the open page.
+
+- **Entry Details** and the **Fields** group (see [pages.md](pages.md#template-page-blocks)).
+- **First fill.** A template page that opens with no blocks gets Entry Details. The plugin waits until Builder clears `pageStore.settingPage`, so the block never lands on a page that is still loading. Each page is checked once per editor session, so a page the user empties stays empty.
+- **Preview entry picker** (`editor/PreviewEntry.vue`). An eye in the right toolbar lists the 200 newest entries, drafts included. A pick calls `pageStore.setRouteVariable("slug", ...)`, as Builder's URL Variables do, so the canvas reloads its data. With no slug, or a slug whose entry is gone, it picks the newest entry. A slug is called gone only when the list holds every entry, so an older pick is never replaced.
+- **Edit entry.** A pencil opens `editor/EntryEditDialog.vue`, a dialog with the same inputs as the dashboard. After Save, a changed slug moves the preview, or else the page data reloads. A mapped collection's pencil opens Desk.
+
+### Collection List
+
+`editor/index.ts`, `editor/entryLists.ts`, `editor/CollectionListOptions.vue`, `editor/entryBlocks.ts`.
+
+- A new list uses the first collection, so it has entries at once. It shows the first image, the title and the first short text, in a grid of 6.
+- The options: Collection, Fields (in the collection's field order), Layout (Grid or Table), Items (1 to 200) and Filters (the dashboard's Filter popover). Each row is Builder's `BasePropertyControl`, so it lines up with Builder's sections.
+- A grid is a repeater of cards. Each card links to the entry's `url`. A table is a wrapper with a header row and a `Rows` repeater, and each row stacks on a phone.
+- A changed list gets its entries through `get_list_entries` (drafts included). The plugin writes them into `pageStore.pageData.builder_cms.lists`, under a new key, so the canvas shows them without a reload.
+- Another collection or layout makes the list's blocks again, so custom card styles go. Items and Filters keep the blocks and their styles.
+- Fields swaps only the card, or the table's header and row, with `new Block`. `addChild` would put a new text block in edit mode and select it, which closes the field picker.
+
+## The data layer
+
+`src/resources.ts`. Every request is a frappe-ui resource with a cache key that starts with `builder_cms`. The cache is the editor's own frappe-ui cache. Asking for a resource again gives the same object with the data it last had, and it fetches again in the background. So a screen shows its last data at once, then updates.
+
+| Resource | Key |
+| --- | --- |
+| `collectionsResource` | `collections` |
+| `getFieldsResource(collection)` | `fields, <collection>` |
+| `getEntriesResource(collection)` | `entries, <collection>` (a list resource on the DocType) |
+| `getCountResource`, `getEntryResource`, `getReferencesResource` | `count`, `entry`, `references` |
+| `getListEntriesResource(options)` | `list, <collection>, <limit>, <filters>` |
+| `accessResource`, `getMappableDoctypesResource`, `getDoctypeFieldsResource` | `access`, `mappable-doctypes`, `doctype-fields` |
+
+When a resource depends on a value, such as the open collection, get it with `useResourceFor(() => value, getSomeResource)`. It makes the resource in a watcher, because making one inside a computed changes what the computed reads.
+
+`cms(method, params)` calls a CMS API method for a write or a one-off read. All CMS requests go through `resources.ts`.
+
+### Live updates
+
+`onListUpdate(doctypes, callback)` calls back with the names of changed records while the calling component is mounted. Frappe sends `list_update` to each DocType's room after a save or a delete, so every change counts: from Bob, from Desk, or from another tab. A burst, such as an import, comes as one call after 300 ms.
+
+- It joins the rooms with `realtime.emit("doctype_subscribe", doctype)` on Builder's socket. It does not use the editor's own subscribe helper, which drops a second room asked for within a second. The rooms stay joined, because leaving one could stop another view on the same DocType.
+- `useCollectionUpdates()` (in `CMSView.vue`) reloads the collections, and the fields of each changed collection that a view has loaded. A field change saves only the DocType, so `update_fields` calls `notify_update()` on the collection row.
+
+| Listener | Reloads on |
+| --- | --- |
+| `CMSView.vue` | `CMS Collection`, `CMS Mapped Collection` |
+| `entry/EntryList.vue` | The collection's DocType |
+| `entry/entryDraft.ts` | The open entry, until the first edit |
+| `entry/EntryPagePreview.vue` | The template page (`Builder Page`), and any `Builder Component` |
+
+## Style
+
+- frappe-ui components and espresso tokens only. Builder's own screens are the model.
+- Radii are numbered: `rounded-1` to `rounded-8`. The old names (`rounded`, `rounded-lg`) make no CSS, so the corners come out square.
+- An inactive frappe-ui tab panel needs `data-[state=inactive]:hidden`, because a `flex` class overrides the `hidden` attribute.
+- Lists that come from data use a searchable `Combobox`. Short fixed lists use `Select`.
+- Check icon names against `lucide-static`.
+- Check light and dark mode.
+
+## The build
+
+- **`@framework/ui`** is not on npm. `package.json` links it (`link:../../../frappe/ui`), as Builder does. `vite.config.ts` adds its `frameworkUI()` helper, and Tailwind scans `../../../frappe/ui/src`. These modules import only `vue` and `frappe-ui` at runtime, which Builder shares.
+- **`vuedraggable`.** The field list and Frappe's column settings both use it. `frameworkUI({ dedupe: ["vuedraggable", "sortablejs"] })` keeps one copy. Its package points at a UMD build with core-js, so `vite.config.ts` aliases it to its ES source.
+- **Types.** `tsconfig.json` `paths` sends `frappe-ui`, `frappe-ui/editor`, `frappe-ui/list` and `@framework/ui/*` to small stubs in `src/types/*.d.ts`. The real sources fail this plugin's strict check. Add each new import to its stub.
+- **CSS.** `index.css` adds only Tailwind's components and utilities, with the frappe-ui preset and no preflight. The editor already applies the base styles.
+- **Size.** `main.js` is about 164 KB (53 KB gzip). The CSS is about 239 KB (18 KB gzip), from scanning all of `@framework/ui`.
