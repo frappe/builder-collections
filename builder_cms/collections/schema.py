@@ -88,7 +88,7 @@ class OwnedSchema:
 		for row in rows:
 			document.append("fields", row)
 		if order:
-			added = {field.get("key"): row["fieldname"] for field, row in zip(add, rows)}
+			added = {field.get("key"): row["fieldname"] for field, row in zip(add, rows, strict=True)}
 			self.reorder_fields(document, [added.get(name, name) for name in order])
 		document.save(ignore_permissions=True)
 		for row in removed:
@@ -112,7 +112,9 @@ class OwnedSchema:
 		refused = set(change) - {"fieldname", *CHANGEABLE_PROPERTIES}
 		if refused:
 			frappe.throw(
-				_("Only the label, the required flag and the quick filter can change. Remove the field and add it again.")
+				_(
+					"Only the label, the required flag and the quick filter can change. Remove the field and add it again."
+				)
 			)
 		row = self.find_field(document, change.get("fieldname"))
 		row.update({key: change[key] for key in CHANGEABLE_PROPERTIES if key in change})

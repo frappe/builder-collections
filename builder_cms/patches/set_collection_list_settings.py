@@ -7,7 +7,9 @@ LIST_FLAGS = ("in_list_view", "in_standard_filter")
 
 def execute():
 	"""Collections made before the list settings listed their entries by the hash name."""
-	flags = {field["fieldname"]: {flag: field.get(flag, 0) for flag in LIST_FLAGS} for field in STANDARD_FIELDS}
+	flags = {
+		field["fieldname"]: {flag: field.get(flag, 0) for flag in LIST_FLAGS} for field in STANDARD_FIELDS
+	}
 	for doctype in frappe.get_all("CMS Collection", pluck="name"):
 		document = frappe.get_doc("DocType", doctype)
 		document.update(LIST_SETTINGS)
