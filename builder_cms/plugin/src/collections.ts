@@ -88,9 +88,12 @@ export const loadCollections = () => collectionsResource.reload();
 
 export const isMapped = (collection: Collection) => collection.doctype === "CMS Mapped Collection";
 
+/** `Café Menu!` becomes `cafe-menu`, as the server's `slugify` makes it. */
 export const slugify = (text: string) =>
 	text
 		.toLowerCase()
+		.normalize("NFKD")
+		.replace(/\p{M}/gu, "")
 		.replace(/[^a-z0-9]+/g, "-")
 		.replace(/^-|-$/g, "");
 
