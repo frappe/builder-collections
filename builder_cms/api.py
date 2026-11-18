@@ -4,7 +4,7 @@ import frappe
 
 from builder_cms.builder_cms.doctype.cms_collection.cms_collection import CMSCollection
 from builder_cms.builder_cms.doctype.cms_mapped_collection.cms_mapped_collection import CMSMappedCollection
-from builder_cms.collections import access, registry
+from builder_cms.collections import access, page_data, registry
 from builder_cms.collections.schema import has_value
 
 
@@ -22,6 +22,14 @@ def get_collection(collection: str) -> dict:
 def get_fields(collection: str) -> list[dict]:
 	"""The fields pages may show. A reference also gives the collection it links to, as `links_to`."""
 	return registry.get_collection(collection).fields
+
+
+@frappe.whitelist()
+def get_list_entries(collection: str, limit: int = 20, filters: list | None = None) -> list[dict]:
+	"""A Collection List's entries for the editor canvas, drafts included."""
+	registry.get_collection(collection)
+	options = {"collection": collection, "limit": limit, "filters": filters}
+	return page_data.get_list_entries(options, include_drafts=True)
 
 
 @frappe.whitelist(methods=["POST"])

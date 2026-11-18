@@ -161,7 +161,8 @@ class OwnedSchema:
 			frappe.throw(_("Remove the fields that link to it first, in {0}.").format(", ".join(holders)))
 
 	def get_new_field_rows(self, fields: list[dict], taken) -> list[dict]:
-		taken = {"name", *STANDARD_FIELDNAMES, *taken}
+		# a page gives each listed entry its `url`, so no field may take the name
+		taken = {"name", "url", *STANDARD_FIELDNAMES, *taken}
 		rows = []
 		for field in fields:
 			row = self.get_new_field_row(field, taken)
