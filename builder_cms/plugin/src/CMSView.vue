@@ -5,6 +5,7 @@
 			<LoadingIndicator class="size-5 text-ink-gray-5" />
 		</div>
 		<CollectionEditor v-else-if="path[0] === 'new'" :navigate="navigate" />
+		<MapDoctypeForm v-else-if="path[0] === 'map'" :navigate="navigate" />
 		<CollectionList v-else-if="!collection" :navigate="navigate" />
 		<CollectionEditor
 			v-else-if="path[1] === 'settings'"
@@ -29,10 +30,11 @@ import CollectionList from "./CollectionList.vue";
 import CollectionPage from "./CollectionPage.vue";
 import { collections, type Navigate } from "./collections";
 import EntryForm from "./EntryForm.vue";
+import MapDoctypeForm from "./MapDoctypeForm.vue";
 import { getErrorMessage } from "./errors";
 import { collectionsResource } from "./resources";
 
-/** The path is ["new"], [collection], [collection, "settings"], or [collection, "entries", entry or "new"]. */
+/** The path is ["new"], ["map"], [collection], [collection, "settings"], or [collection, "entries", entry or "new"]. */
 const props = defineProps<{ path: string[]; navigate: Navigate }>();
 
 /** The cached collections show at once. A spinner only shows before the first answer ever arrives. */

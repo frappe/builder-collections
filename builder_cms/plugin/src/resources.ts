@@ -70,3 +70,27 @@ export const getReferencesResource = (
 		cache: key("references", collection),
 		auto: true,
 	});
+
+/** What this user may do in the CMS. Only a manager maps an existing DocType. */
+export const accessResource: Resource<{ is_manager: boolean; can_create: boolean }> = createResource({
+	url: "builder_cms.api.get_access",
+	cache: key("access"),
+	auto: true,
+});
+
+export const getMappableDoctypesResource = (): Resource<string[]> =>
+	createResource({
+		url: "builder_cms.api.get_mappable_doctypes",
+		cache: key("mappable-doctypes"),
+		auto: true,
+	});
+
+export type DoctypeField = { fieldname: string; label: string; fieldtype: string; unique: 0 | 1 };
+
+export const getDoctypeFieldsResource = (doctype: string): Resource<DoctypeField[]> =>
+	createResource({
+		url: "builder_cms.api.get_doctype_fields",
+		params: { doctype },
+		cache: key("doctype-fields", doctype),
+		auto: true,
+	});

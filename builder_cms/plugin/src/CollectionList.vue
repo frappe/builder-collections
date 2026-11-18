@@ -1,10 +1,23 @@
 <template>
 	<CMSHeader :crumbs="[{ label: 'CMS' }]" :navigate="navigate">
-		<Button
-			variant="solid"
-			:icon-left="lucideIcon('lucide-plus')"
-			label="New Collection"
-			@click="navigate(['new'])" />
+		<!-- Desk's Add button: the main action, and on its chevron the other ways to add one -->
+		<div class="flex gap-px">
+			<Button
+				variant="solid"
+				:class="{ 'rounded-r-none': canMap }"
+				:icon-left="lucideIcon('lucide-plus')"
+				label="New Collection"
+				@click="navigate(['new'])" />
+			<Dropdown v-if="canMap" :options="createOptions" align="end">
+				<template #trigger>
+					<Button
+						variant="solid"
+						class="rounded-l-none"
+						:icon="lucideIcon('lucide-chevron-down')"
+						aria-label="More ways to add a collection" />
+				</template>
+			</Dropdown>
+		</div>
 	</CMSHeader>
 
 	<div class="flex min-h-0 flex-1 flex-col">
@@ -71,7 +84,7 @@
 
 <script setup lang="ts">
 import { lucideIcon } from "builder";
-import { Badge, Button, FormControl } from "frappe-ui";
+import { Badge, Button, Dropdown, FormControl } from "frappe-ui";
 import { computed, ref } from "vue";
 import CMSHeader from "./CMSHeader.vue";
 import { collections, isMapped, type Collection, type Navigate } from "./collections";
@@ -80,9 +93,39 @@ import FilterButton from "./FilterButton.vue";
 import { isComplete, matchesCondition, type Condition } from "./filters";
 import QuickFilter from "./QuickFilter.vue";
 import RecordList from "./RecordList.vue";
+import { accessResource } from "./resources";
 import SortButton from "./SortButton.vue";
 
-defineProps<{ navigate: Navigate }>();
+const props = defineProps<{ navigate: Navigate }>();
+
+// only a manager maps an existing DocType
+const canMap = computed(() => Boolean(accessResource.data?.is_manager));
+const createOptions = [
+	{
+		group: "Create",
+		hideLabel: true,
+		options: [
+			{
+				label: "New collection",
+				icon: lucideIcon("lucide-plus"),
+				description: "Start with blank fields",
+				onClick: () => props.navigate(["new"]),
+			},
+		],
+	},
+	{
+		group: "Map",
+		hideLabel: true,
+		options: [
+			{
+				label: "Map a DocType",
+				icon: lucideIcon("lucide-link"),
+				description: "Show an existing DocType's records",
+				onClick: () => props.navigate(["map"]),
+			},
+		],
+	},
+];
 
 /** Source is where the entries live: a DocType the CMS made, or one a mapped collection reads. */
 const COLUMNS = [
