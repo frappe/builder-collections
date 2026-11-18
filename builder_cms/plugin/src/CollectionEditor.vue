@@ -15,48 +15,52 @@
 	</CMSHeader>
 
 	<Tabs v-model="tab" class="flex min-h-0 flex-1 flex-col">
-		<TabList class="px-5">
+		<TabList class="h-12 px-5" size="md">
 			<TabTrigger value="fields" label="Fields" />
 			<TabTrigger value="settings" label="Settings" />
 		</TabList>
 
 		<TabPanel value="fields" class="flex min-h-0 flex-1 data-[state=inactive]:hidden">
 			<EntryPreview v-if="isPreview" :label="label" :fields="previewFields" />
-			<template v-else>
-				<div class="min-w-0 flex-1 overflow-y-auto px-8 py-6">
-					<div class="mx-auto flex max-w-xl flex-col gap-2">
-						<p v-if="mapped" class="text-p-sm text-ink-gray-6">
-							The records live in {{ collection?.name }}. Change its fields in Desk.
-						</p>
-						<FieldList
-							v-model="fields"
-							:selectedKey="openKey"
-							:readOnly="mapped"
-							@select="openField" />
+			<div v-else class="min-w-0 flex-1 overflow-y-auto px-8 py-6">
+				<div class="mx-auto flex max-w-xl flex-col gap-2">
+					<p v-if="mapped" class="text-p-sm text-ink-gray-6">
+						The records live in {{ collection?.name }}. Change its fields in Desk.
+					</p>
+					<FieldList
+						v-model="fields"
+						:selectedKey="openKey"
+						:readOnly="mapped"
+						@select="(key) => (openKey = key)" />
+					<FieldTypeMenu v-if="!mapped" @pick="(fieldtype) => (openKey = addField(fieldtype))">
 						<Button
-							v-if="!mapped"
 							class="self-start"
 							variant="subtle"
 							:icon-left="lucideIcon('lucide-plus')"
-							label="Add Field"
-							@click="startField" />
-					</div>
+							label="Add Field" />
+					</FieldTypeMenu>
 				</div>
-				<div class="flex w-72 shrink-0 flex-col overflow-y-auto border-l border-outline-gray-1 p-4">
-					<FieldSettings
-						v-if="selectedField"
-						:key="selectedField.key"
-						:modelValue="selectedField"
-						@close="closeField"
-						@remove="removeOpenField" />
-					<p v-else class="m-auto text-center text-p-sm text-ink-gray-5">
-						Select a field to edit its properties.
-					</p>
-				</div>
-			</template>
+			</div>
+			<!-- The preview leaves the properties in place, disabled, as Desk's form builder does -->
+			<fieldset
+				:disabled="isPreview"
+				class="flex w-72 min-w-0 shrink-0 flex-col overflow-y-auto border-l border-outline-gray-1 p-4"
+				:class="isPreview && 'opacity-60'">
+				<FieldSettings
+					v-if="selectedField"
+					:key="selectedField.key"
+					:modelValue="selectedField"
+					@close="openKey = ''"
+					@remove="removeOpenField(selectedField.key)" />
+				<p v-else class="m-auto text-center text-p-sm text-ink-gray-5">
+					Select a field to edit its properties.
+				</p>
+			</fieldset>
 		</TabPanel>
 
-		<TabPanel value="settings" class="min-h-0 flex-1 overflow-y-auto px-8 py-6 data-[state=inactive]:hidden">
+		<TabPanel
+			value="settings"
+			class="min-h-0 flex-1 overflow-y-auto px-8 py-6 data-[state=inactive]:hidden">
 			<div class="mx-auto flex max-w-xl flex-col gap-5">
 				<FormControl v-model="label" label="Name" placeholder="Blog Posts" :disabled="mapped" />
 				<FormControl
@@ -102,8 +106,10 @@ import {
 import ConfirmButton from "./ConfirmButton.vue";
 import EntryPreview from "./EntryPreview.vue";
 import { showError } from "./errors";
+import { useSaveShortcut } from "./saveShortcut";
 import FieldList from "./fields/FieldList.vue";
 import FieldSettings from "./fields/FieldSettings.vue";
+import FieldTypeMenu from "./fields/FieldTypeMenu.vue";
 
 /** A new collection's page, or an existing one's settings. Nothing is saved until Save. */
 const props = defineProps<{ collection?: Collection; navigate: Navigate }>();
@@ -116,7 +122,7 @@ const tab = ref(props.collection ? "fields" : "settings");
 const isPreview = ref(false);
 const openKey = ref("");
 const selectedField = computed(() => fields.value.find((field) => field.key === openKey.value));
-const previewFields = computed(() => fields.value.filter((field) => field.fieldtype).map(toField));
+const previewFields = computed(() => fields.value.map(toField));
 const isSaving = ref(false);
 const isDeleting = ref(false);
 
@@ -130,28 +136,9 @@ const crumbs = computed(() =>
 		: [{ label: "CMS", path: [] }, { label: "New Collection" }],
 );
 
-/** Closing a new field that is still unfinished drops it, as its Discard does. */
-const closeField = () => {
-	if (selectedField.value && !selectedField.value.fieldname && !isFieldComplete(selectedField.value))
-		removeField(openKey.value);
-	openKey.value = "";
-};
-
-const openField = (key: string) => {
-	if (key === openKey.value) return;
-	closeField();
-	openKey.value = key;
-};
-
-/** A new field opens at once, and the field that was open closes first. */
-const startField = () => {
-	closeField();
-	openKey.value = addField();
-};
-
-const removeOpenField = () => {
-	removeField(openKey.value);
-	openKey.value = "";
+const removeOpenField = (key: string) => {
+	removeField(key);
+	if (key === openKey.value) openKey.value = "";
 };
 
 const addressHint = computed(
@@ -186,6 +173,7 @@ const save = async () => {
 		isSaving.value = false;
 	}
 };
+useSaveShortcut(save, () => !mapped.value && canSave.value && !isSaving.value);
 
 const remove = async () => {
 	isDeleting.value = true;

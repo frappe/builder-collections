@@ -73,11 +73,12 @@ export const useCollectionDraft = (collection?: Collection) => {
 		);
 	};
 
-	/** A new field starts with no type. Its settings ask for one first. */
-	const addField = () => {
-		const field = { key: `new-${nextKey++}`, label: "", fieldtype: "", reqd: false, isQuickFilter: false };
-		fields.value.push(field);
-		return field.key;
+	/** A reference is a quick filter by default, as the server makes it. */
+	const addField = (fieldtype: string, index = fields.value.length) => {
+		const key = `new-${nextKey++}`;
+		const isQuickFilter = fieldtype === "Link";
+		fields.value.splice(index, 0, { key, label: "", fieldtype, reqd: false, isQuickFilter });
+		return key;
 	};
 
 	const removeField = (key: string) => {
