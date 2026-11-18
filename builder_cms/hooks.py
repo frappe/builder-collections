@@ -9,6 +9,15 @@ required_apps = ["builder"]
 
 builder_page_data = ["builder_cms.collections.page_data.get_page_data"]
 
+# Bob, Builder's AI agent, works with collections and entries through these
+builder_agent_tools = ["builder_cms.agent.tools.get_tools"]
+builder_agent_context = ["builder_cms.agent.context.get_agent_context"]
+builder_agent_actions = {
+	"cms_change_fields": "builder_cms.agent.actions.apply_change_fields",
+	"cms_delete_collection": "builder_cms.agent.actions.apply_delete_collection",
+	"cms_delete_entries": "builder_cms.agent.actions.apply_delete_entries",
+}
+
 doc_events = {
 	"Builder Page": {
 		"validate": "builder_cms.collections.template_page.guard_route",

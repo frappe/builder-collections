@@ -1,0 +1,24 @@
+"""What runs when the user approves an action Bob proposed. Each runs as that user, through
+the CMS's own API, which checks their permissions. Each returns what happened, for the chat."""
+
+import frappe
+
+from builder_cms import api
+from builder_cms.collections import registry
+
+
+def apply_change_fields(payload: dict) -> str:
+	api.update_fields(payload["collection"], payload.get("add"), payload.get("change"), payload.get("remove"))
+	return f"Changed the fields of {registry.get_collection(payload['collection']).label}."
+
+
+def apply_delete_collection(payload: dict) -> str:
+	label = registry.get_collection(payload["collection"]).label
+	api.delete_collection(payload["collection"])
+	return f"Removed the collection {label}."
+
+
+def apply_delete_entries(payload: dict) -> str:
+	for entry in payload["entries"]:
+		frappe.delete_doc(payload["collection"], entry)
+	return f"Deleted {len(payload['entries'])} entries."
