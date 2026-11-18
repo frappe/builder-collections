@@ -37,7 +37,6 @@
 			v-model:sort="view.sort.by.value"
 			:columns="view.columns.shown.value"
 			:rows="entries"
-			:loading="entriesResource.data == null"
 			:rowLink="mapped ? undefined : getRoute"
 			gutter="1.25rem"
 			@column-resize="resizeColumn"
@@ -48,6 +47,12 @@
 					size="sm"
 					:theme="value === '1' ? 'green' : 'gray'"
 					:label="value === '1' ? 'Published' : 'Draft'" />
+				<img
+					v-else-if="imageFields.has(column.fieldname) && value"
+					:src="value"
+					:alt="column.label"
+					loading="lazy"
+					class="size-7 rounded-4 bg-surface-gray-2 object-cover" />
 				<!-- a mapped record is edited in Desk, which is outside the editor's routes -->
 				<a
 					v-else-if="mapped && column.fieldname === view.columns.shown.value[0]?.fieldname"
@@ -56,10 +61,17 @@
 					class="truncate text-base text-ink-gray-8 hover:underline">
 					{{ value }}
 				</a>
-				<div v-else class="truncate text-base text-ink-gray-8">{{ value }}</div>
+				<div v-else class="truncate text-base text-ink-gray-8">
+					{{ titles[column.fieldname]?.[value] ?? value }}
+				</div>
 			</template>
+			<!-- a spinner, not the List's skeleton rows, while the first rows load -->
 			<template #empty>
+				<div v-if="entriesResource.data == null" class="flex justify-center py-16">
+					<LoadingIndicator class="size-5 text-ink-gray-5" />
+				</div>
 				<EmptyState
+					v-else
 					class="py-16"
 					icon="lucide-file"
 					:title="isFiltered ? `No ${collection.label} found` : `No ${collection.label} created`"
@@ -93,16 +105,16 @@
 import { ColumnSettings, fetchFields } from "@framework/ui/ColumnSettings";
 import { List, ListFooter } from "@framework/ui/experimental/List";
 import { Filter } from "@framework/ui/Filter";
-import { useListView } from "@framework/ui/ListView";
 import { QuickFilter } from "@framework/ui/QuickFilter";
 import { SortBy } from "@framework/ui/SortBy";
 import { lucideIcon } from "builder";
 import { confirm } from "builder/internal/utils/helpers";
-import { Badge, Button, call, FormControl, toast } from "frappe-ui";
+import { Badge, Button, call, FormControl, LoadingIndicator, toast } from "frappe-ui";
 import { computed, ref, watch } from "vue";
 import BulkEdit from "./BulkEdit.vue";
-import { getDeskUrl, isMapped, type Collection, type Navigate } from "./collections";
+import { collections, getDeskUrl, isMapped, type Collection, type Navigate } from "./collections";
 import EmptyState from "./EmptyState.vue";
+import { useEntryListView, useReferenceTitles } from "./entryListView";
 import { showError } from "./errors";
 import { getCountResource, getEntriesResource, getFieldsResource } from "./resources";
 
@@ -120,8 +132,7 @@ const PUBLISHED_FIELD = {
 	fieldtype: "Check",
 };
 
-const view = useListView(props.collection.name);
-view.sort.by.value = [{ fieldname: "modified", direction: "desc" }];
+const view = useEntryListView(props.collection.name);
 
 const mapped = computed(() => isMapped(props.collection));
 // cached resources: a revisit shows the last rows at once, and the reload below updates them
@@ -129,6 +140,19 @@ const fieldsResource = getFieldsResource(props.collection.name);
 const entriesResource = getEntriesResource(props.collection.name);
 const countResource = getCountResource(props.collection.name);
 const entries = computed(() => entriesResource.data ?? []);
+const imageFields = computed(
+	() =>
+		new Set(
+			(fieldsResource.data ?? [])
+				.filter((field) => field.fieldtype === "Attach Image")
+				.map((field) => field.fieldname),
+		),
+);
+const isOwned = (name?: string) => collections.value.some((row) => row.name === name && !isMapped(row));
+const titles = useReferenceTitles(
+	computed(() => (fieldsResource.data ?? []).filter((field) => isOwned(field.links_to))),
+	entries,
+);
 const selection = ref<string[]>([]);
 const isEditing = ref(false);
 const pageLength = ref(20);

@@ -2,7 +2,12 @@
 <template>
 	<div class="flex flex-wrap items-end gap-2 border-b border-outline-gray-1 px-5 py-3">
 		<div class="w-48">
-			<FormControl v-model="fieldname" type="select" label="Field" :options="options" />
+			<Combobox
+				:modelValue="fieldname || null"
+				label="Field"
+				placeholder="Pick a field"
+				:options="options"
+				@update:modelValue="(value: string | null) => (fieldname = value ?? '')" />
 		</div>
 		<div v-if="field" class="w-64">
 			<FieldInput :key="field.fieldname" v-model="value" :field="field" />
@@ -18,7 +23,7 @@
 </template>
 
 <script setup lang="ts">
-import { Button, call, FormControl, toast } from "frappe-ui";
+import { Button, call, Combobox, toast } from "frappe-ui";
 import { computed, ref, watch } from "vue";
 import type { Field } from "./collections";
 import { showError } from "./errors";
@@ -29,10 +34,9 @@ const emit = defineEmits<{ close: []; updated: [] }>();
 
 /** A multi-reference is a child table, which a bulk update cannot set. */
 const editable = computed(() => props.fields.filter((field) => field.fieldtype !== "Table MultiSelect"));
-const options = computed(() => [
-	{ label: "Pick a field", value: "" },
-	...editable.value.map((field) => ({ label: field.label, value: field.fieldname })),
-]);
+const options = computed(() =>
+	editable.value.map((field) => ({ label: field.label, value: field.fieldname })),
+);
 const fieldname = ref("");
 const value = ref<unknown>(null);
 const isSaving = ref(false);
