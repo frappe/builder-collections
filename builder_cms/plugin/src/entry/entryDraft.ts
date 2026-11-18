@@ -1,7 +1,7 @@
 import { call } from "frappe-ui";
 import { computed, ref, toRaw, watch } from "vue";
-import { slugify, type Collection, type Field } from "./collections";
-import { getEntryResource, getFieldsResource, onListUpdate } from "./resources";
+import { slugify, type Collection, type Field } from "../collections";
+import { getEntryResource, getFieldsResource, onListUpdate } from "../resources";
 
 /** An entry being edited: its fields, a copy to change, and its save. `entry` is a name, or "new". */
 export const useEntryDraft = (collection: Collection, entry: string) => {

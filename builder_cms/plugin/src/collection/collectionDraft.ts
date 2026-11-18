@@ -1,6 +1,6 @@
 import { computed, ref, watch } from "vue";
-import { isReference, STANDARD_FIELDS, type Collection, type Field } from "./collections";
-import { cms, getFieldsResource } from "./resources";
+import { isReference, STANDARD_FIELDS, type Collection, type Field } from "../collections";
+import { cms, getFieldsResource } from "../resources";
 
 /** A field on the settings page. `fieldname` is set once the field is saved; until then it is new. */
 export type DraftField = {

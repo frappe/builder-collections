@@ -48,8 +48,8 @@ import { Combobox, MultiSelect } from "frappe-ui";
 import { computed, ref, watch } from "vue";
 import { collections } from "../collections";
 import { showError } from "../errors";
-import FilterButton from "../FilterButton.vue";
-import { isComplete, type Condition } from "../filters";
+import FilterButton from "../list/FilterButton.vue";
+import { isComplete, type Condition } from "../list/filters";
 import { getFieldsResource, getListEntriesResource, useResourceFor } from "../resources";
 import { getDefaultFields, getEntryListBlock, isShown } from "./entryBlocks";
 import {

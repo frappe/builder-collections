@@ -92,7 +92,7 @@
 import { lucideIcon } from "builder";
 import { Button, FormControl, TabList, TabPanel, Tabs, TabTrigger } from "frappe-ui";
 import { computed, onMounted, ref } from "vue";
-import CMSHeader from "./CMSHeader.vue";
+import CMSHeader from "../CMSHeader.vue";
 import { toField, useCollectionDraft, type DraftField } from "./collectionDraft";
 import {
 	isMapped,
@@ -101,15 +101,15 @@ import {
 	slugify,
 	type Collection,
 	type Navigate,
-} from "./collections";
-import ConfirmButton from "./ConfirmButton.vue";
-import { cms } from "./resources";
+} from "../collections";
+import ConfirmButton from "../ConfirmButton.vue";
+import { cms } from "../resources";
 import EntryPreview from "./EntryPreview.vue";
-import { showError } from "./errors";
-import { useSaveShortcut } from "./saveShortcut";
-import FieldList from "./fields/FieldList.vue";
-import FieldSettings from "./fields/FieldSettings.vue";
-import FieldTypeMenu from "./fields/FieldTypeMenu.vue";
+import { showError } from "../errors";
+import { useSaveShortcut } from "../saveShortcut";
+import FieldList from "../fields/FieldList.vue";
+import FieldSettings from "../fields/FieldSettings.vue";
+import FieldTypeMenu from "../fields/FieldTypeMenu.vue";
 
 /** A new collection's page, or an existing one's settings. Nothing is saved until Save. */
 const props = defineProps<{ collection?: Collection; navigate: Navigate }>();

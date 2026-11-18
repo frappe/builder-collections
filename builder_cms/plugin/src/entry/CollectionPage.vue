@@ -32,8 +32,8 @@
 import { lucideIcon } from "builder";
 import { Button, Dropdown } from "frappe-ui";
 import { ref } from "vue";
-import CMSHeader from "./CMSHeader.vue";
-import { getDeskUrl, isMapped, useTemplatePageHref, type Collection, type Navigate } from "./collections";
+import CMSHeader from "../CMSHeader.vue";
+import { getDeskUrl, isMapped, useTemplatePageHref, type Collection, type Navigate } from "../collections";
 import EntryList from "./EntryList.vue";
 
 const props = defineProps<{ collection: Collection; navigate: Navigate }>();

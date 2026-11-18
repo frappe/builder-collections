@@ -1,6 +1,6 @@
 import { Block, usePageStore } from "builder";
 import type { Collection, Field } from "../collections";
-import type { Condition } from "../filters";
+import type { Condition } from "../list/filters";
 import { getDefaultFields, getEntryListBlock } from "./entryBlocks";
 
 /** What a Collection List shows, and how. */

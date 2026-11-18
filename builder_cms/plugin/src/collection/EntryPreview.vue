@@ -16,8 +16,8 @@
 </template>
 
 <script setup lang="ts">
-import type { Field } from "./collections";
-import FieldInput from "./fields/FieldInput.vue";
+import type { Field } from "../collections";
+import FieldInput from "../fields/FieldInput.vue";
 
 /** The entry editor as the fields stand now, before Save. It only shows the form, so its inputs are disabled. */
 defineProps<{ label: string; fields: Field[] }>();

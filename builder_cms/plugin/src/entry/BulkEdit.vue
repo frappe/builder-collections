@@ -25,9 +25,9 @@
 <script setup lang="ts">
 import { Button, call, Combobox, toast } from "frappe-ui";
 import { computed, ref, watch } from "vue";
-import type { Field } from "./collections";
-import { showError } from "./errors";
-import FieldInput from "./fields/FieldInput.vue";
+import type { Field } from "../collections";
+import { showError } from "../errors";
+import FieldInput from "../fields/FieldInput.vue";
 
 const props = defineProps<{ doctype: string; fields: Field[]; names: string[] }>();
 const emit = defineEmits<{ close: []; updated: [] }>();

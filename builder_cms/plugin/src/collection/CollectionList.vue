@@ -86,15 +86,15 @@
 import { lucideIcon } from "builder";
 import { Badge, Button, Dropdown, FormControl } from "frappe-ui";
 import { computed, ref } from "vue";
-import CMSHeader from "./CMSHeader.vue";
-import { collections, isMapped, type Collection, type Navigate } from "./collections";
-import EmptyState from "./EmptyState.vue";
-import FilterButton from "./FilterButton.vue";
-import { isComplete, matchesCondition, type Condition } from "./filters";
-import QuickFilter from "./QuickFilter.vue";
-import RecordList from "./RecordList.vue";
-import { accessResource } from "./resources";
-import SortButton from "./SortButton.vue";
+import CMSHeader from "../CMSHeader.vue";
+import { collections, isMapped, type Collection, type Navigate } from "../collections";
+import EmptyState from "../list/EmptyState.vue";
+import FilterButton from "../list/FilterButton.vue";
+import { isComplete, matchesCondition, type Condition } from "../list/filters";
+import QuickFilter from "../list/QuickFilter.vue";
+import RecordList from "../list/RecordList.vue";
+import { accessResource } from "../resources";
+import SortButton from "../list/SortButton.vue";
 
 const props = defineProps<{ navigate: Navigate }>();
 

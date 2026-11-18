@@ -1,7 +1,7 @@
 import { useListView } from "@framework/ui/ListView";
 import { call } from "frappe-ui";
 import { ref, watch, type Ref } from "vue";
-import type { Field } from "./collections";
+import type { Field } from "../collections";
 
 /** The CMS's key in Frappe's list settings of a DocType. Desk keeps its own keys there. */
 const SETTINGS_KEY = "builder_cms";

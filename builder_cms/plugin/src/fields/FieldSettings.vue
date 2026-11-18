@@ -46,7 +46,7 @@
 import { lucideIcon } from "builder";
 import { Button, Combobox, FormControl } from "frappe-ui";
 import { computed } from "vue";
-import type { DraftField } from "../collectionDraft";
+import type { DraftField } from "../collection/collectionDraft";
 import { collections, getFieldKind, isReference } from "../collections";
 import ConfirmButton from "../ConfirmButton.vue";
 

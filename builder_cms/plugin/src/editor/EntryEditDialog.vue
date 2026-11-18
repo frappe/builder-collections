@@ -27,7 +27,7 @@
 <script setup lang="ts">
 import { Button, Dialog, LoadingIndicator } from "frappe-ui";
 import type { Collection } from "../collections";
-import { useEntryDraft } from "../entryDraft";
+import { useEntryDraft } from "../entry/entryDraft";
 import { useSaveShortcut } from "../saveShortcut";
 import { showError } from "../errors";
 import FieldInput from "../fields/FieldInput.vue";

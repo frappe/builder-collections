@@ -61,7 +61,7 @@
 import { lucideIcon } from "builder";
 import { nextTick, watch } from "vue";
 import Draggable from "vuedraggable";
-import { toField, type DraftField } from "../collectionDraft";
+import { toField, type DraftField } from "../collection/collectionDraft";
 import { getFieldKind } from "../collections";
 import FieldInput from "./FieldInput.vue";
 

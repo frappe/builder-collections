@@ -51,13 +51,13 @@ import { confirm } from "builder/internal/utils/helpers";
 import { Button, call, Dropdown, LoadingIndicator, toast } from "frappe-ui";
 import { lucideIcon } from "builder";
 import { computed, ref, watch } from "vue";
-import CMSHeader from "./CMSHeader.vue";
-import { useTemplatePageHref, type Collection, type Navigate } from "./collections";
+import CMSHeader from "../CMSHeader.vue";
+import { useTemplatePageHref, type Collection, type Navigate } from "../collections";
 import { useEntryDraft } from "./entryDraft";
-import { useSaveShortcut } from "./saveShortcut";
+import { useSaveShortcut } from "../saveShortcut";
 import EntryPagePreview from "./EntryPagePreview.vue";
-import { showError } from "./errors";
-import FieldInput from "./fields/FieldInput.vue";
+import { showError } from "../errors";
+import FieldInput from "../fields/FieldInput.vue";
 
 /** `entry` is an entry's name, or "new". */
 const props = defineProps<{ collection: Collection; entry: string; navigate: Navigate }>();

@@ -112,11 +112,11 @@ import { confirm } from "builder/internal/utils/helpers";
 import { Badge, Button, call, FormControl, LoadingIndicator, toast } from "frappe-ui";
 import { computed, ref, watch } from "vue";
 import BulkEdit from "./BulkEdit.vue";
-import { collections, getDeskUrl, isMapped, type Collection, type Navigate } from "./collections";
-import EmptyState from "./EmptyState.vue";
+import { collections, getDeskUrl, isMapped, type Collection, type Navigate } from "../collections";
+import EmptyState from "../list/EmptyState.vue";
 import { useEntryListView, useReferenceTitles } from "./entryListView";
-import { showError } from "./errors";
-import { getCountResource, getEntriesResource, getFieldsResource, onListUpdate } from "./resources";
+import { showError } from "../errors";
+import { getCountResource, getEntriesResource, getFieldsResource, onListUpdate } from "../resources";
 
 const props = defineProps<{ collection: Collection; navigate: Navigate }>();
 

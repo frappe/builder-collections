@@ -25,12 +25,12 @@
 <script setup lang="ts">
 import { LoadingIndicator } from "frappe-ui";
 import { computed, onMounted } from "vue";
-import CollectionEditor from "./CollectionEditor.vue";
-import CollectionList from "./CollectionList.vue";
-import CollectionPage from "./CollectionPage.vue";
+import CollectionEditor from "./collection/CollectionEditor.vue";
+import CollectionList from "./collection/CollectionList.vue";
+import CollectionPage from "./entry/CollectionPage.vue";
 import { collections, type Navigate } from "./collections";
-import EntryForm from "./EntryForm.vue";
-import MapDoctypeForm from "./MapDoctypeForm.vue";
+import EntryForm from "./entry/EntryForm.vue";
+import MapDoctypeForm from "./collection/MapDoctypeForm.vue";
 import { getErrorMessage } from "./errors";
 import { collectionsResource, useCollectionUpdates } from "./resources";
 

@@ -49,17 +49,17 @@
 <script setup lang="ts">
 import { Button, Combobox, FormControl, MultiSelect } from "frappe-ui";
 import { computed, ref, watch } from "vue";
-import CMSHeader from "./CMSHeader.vue";
-import { loadCollections, slugify, type Navigate } from "./collections";
-import { showError } from "./errors";
+import CMSHeader from "../CMSHeader.vue";
+import { loadCollections, slugify, type Navigate } from "../collections";
+import { showError } from "../errors";
 import {
 	cms,
 	getDoctypeFieldsResource,
 	getMappableDoctypesResource,
 	useResourceFor,
 	type DoctypeField,
-} from "./resources";
-import { useSaveShortcut } from "./saveShortcut";
+} from "../resources";
+import { useSaveShortcut } from "../saveShortcut";
 
 /** Makes a read-only collection of an existing DocType's records. */
 const props = defineProps<{ navigate: Navigate }>();
