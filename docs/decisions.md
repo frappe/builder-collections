@@ -6,11 +6,11 @@ Each decision was made after discussion. Raise a change with the maintainer befo
 
 | Topic | Decision | Refused |
 | --- | --- | --- |
-| Page data | Builder's `builder_page_data` hook. Bindings read `builder_cms.entry.<field>` | Generated page scripts. They went stale and broke on `in_preview` |
-| DocTypes | Two, `CMS Collection` and `CMS Mapped Collection`, sharing `CollectionBase` | One merged DocType with `mapped_doctype`. Tried, then reverted |
+| Page data | Builder's `builder_page_data` hook. Bindings read `builder_collections.entry.<field>` | Generated page scripts. They went stale and broke on `in_preview` |
+| DocTypes | Two, `Builder Collection` and `Builder Mapped Collection`, sharing `CollectionBase` | One merged DocType with `mapped_doctype`. Tried, then reverted |
 | Template page | The collection makes it (`<url>/:slug`, unpublished, empty), keeps `url`, and is the only writer of its route. It goes with the collection | A page that becomes a template when a block is dropped on it. The page owning the URL |
-| Mapping | Read-only. Chosen fields, a unique slug field, and an existing or added (`cms_published`) published field. Edits happen in Desk. Managers only | Creating and editing mapped records from the CMS |
-| Entries in the dashboard | Frappe's own methods and resources, with the user's permissions | A CMS entry API (`query_entries`, `get_entry`, `save_entry`, `delete_entry`). Removed |
+| Mapping | Read-only. Chosen fields, a unique slug field, and an existing or added (`collection_published`) published field. Edits happen in Desk. Managers only | Creating and editing mapped records from the app |
+| Entries in the dashboard | Frappe's own methods and resources, with the user's permissions | An entry API (`query_entries`, `get_entry`, `save_entry`, `delete_entry`). Removed |
 | Page reads | One function, `query_page_entries(schema, ...)`: past permissions, collection fields only, published only unless `include_drafts`, draft references dropped | Wrapper classes (`EntryQuery`, `PageEntries`, `PageRead`). Tried, removed |
 | `to_frappe_query` | One function that reads top to bottom as one query | Six small functions. Tried, reverted |
 | References | Entry names only. A caller who needs details asks the target collection | Joins such as `tags.entry.title`. They skip the page rules |
@@ -20,9 +20,9 @@ Each decision was made after discussion. Raise a change with the maintainer befo
 | Fields | `update_fields(add, change, remove, order)`. `change` allows label, required and quick filter only | `set_fields` |
 | Missing entry | `PageDoesNotExistError` on the live site (404). Never in the editor | A 200 with an empty entry |
 | Cache | No cache code. Builder never caches dynamic-route pages, and Frappe does not store their 404s | A `*` hook that clears the website cache |
-| Access | System Manager, Website Manager, and CMS-wide roles. CMS roles read mapped collections | Roles per collection |
+| Access | System Manager, Website Manager, and app-wide access roles. Access roles read mapped collections | Roles per collection |
 | Editor detection | `is_editor_request()`: `for_preview`, or the `get_page_data` call | A Builder change |
-| Hooks | Only on CMS documents, and the two Builder Page guards | Any `doc_events` `"*"` hook, or anything that runs on every save |
+| Hooks | Only on collection documents, and the two Builder Page guards | Any `doc_events` `"*"` hook, or anything that runs on every save |
 | API shape | `get_collections` rows carry `doctype`. Single endpoints return `as_dict()`. `get_fields` is separate | `describe()`. Removed |
 | Desk | No Desk app or apps-screen entry. All UI is in Builder | The Desk app icon and `has_app_permission` |
 
@@ -36,7 +36,7 @@ Each decision was made after discussion. Raise a change with the maintainer befo
 | Collections list | Our own copy of Desk's controls, because the list joins two DocTypes | Frappe's controls, which cannot read joined fields |
 | Saved list layout | Sort and customized columns, per user, in Frappe's user settings | Saved filters. Browser storage |
 | Loading | One spinner. No skeletons | Skeleton rows, used first |
-| Bundled libraries | Builder shares only `builder`, `vue`, `pinia`, `frappe-ui`, `frappe-ui/editor` and `frappe-ui/list`. The CMS bundles `@framework/ui` and `vuedraggable` | Builder sharing `@framework/ui` and `vuedraggable`. Too narrow for Builder's promise to plugins |
+| Bundled libraries | Builder shares only `builder`, `vue`, `pinia`, `frappe-ui`, `frappe-ui/editor` and `frappe-ui/list`. The app bundles `@framework/ui` and `vuedraggable` | Builder sharing `@framework/ui` and `vuedraggable`. Too narrow for Builder's promise to plugins |
 | Images | Upload, drop or Remove. No address box | Typing an image URL. Exporting Builder's `ImageUploadInput`. Builder's `BackgroundHandler`, which edits the selected block's CSS |
 | Entry preview | The form's values before Save. Fill by default. Hidden until turned on | Saved values only |
 | Preview entry | An eye in the editor toolbar that sets the `slug` route variable, as Builder's URL Variables do | None recorded |
@@ -47,5 +47,5 @@ Each decision was made after discussion. Raise a change with the maintainer befo
 | Topic | Decision | Refused |
 | --- | --- | --- |
 | Approvals | Only deletes ask: a collection, entries, or removed fields | Approval for every lasting change |
-| Tools | `cms_` tools through `builder_agent_tools` | `create_doctype` or `run_python` for collections |
+| Tools | `collections_` tools through `builder_agent_tools` | `create_doctype` or `run_python` for collections |
 | Where | A floating, draggable Bob button on the whole dashboard | None recorded |

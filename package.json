@@ -1,7 +1,7 @@
 {
 	"private": true,
 	"scripts": {
-		"build:plugin": "yarn --cwd builder_cms/plugin install && yarn --cwd builder_cms/plugin build",
+		"build:plugin": "yarn --cwd builder_collections/plugin install && yarn --cwd builder_collections/plugin build",
 		"build": "yarn build:plugin"
 	}
 }

@@ -6,8 +6,8 @@ A collection is named by the DocType that holds its entries. Callers never name 
 
 | DocType | Controller | Entries live in |
 | --- | --- | --- |
-| `CMS Collection` | `CMSCollection` | A custom DocType that the CMS makes, named `CMS <label>` |
-| `CMS Mapped Collection` | `CMSMappedCollection` | A DocType that already exists. The row's name is that DocType's name |
+| `Builder Collection` | `BuilderCollection` | A custom DocType that the app makes, named `Collection <label>` |
+| `Builder Mapped Collection` | `BuilderMappedCollection` | A DocType that already exists. The row's name is that DocType's name |
 
 Both controllers extend `CollectionBase` (`collections/collection.py`). It owns what every collection has:
 
@@ -22,19 +22,19 @@ Both controllers extend `CollectionBase` (`collections/collection.py`). It owns 
 
 Each kind gives its own `schema` property and `make_schema()`.
 
-### Owned: `CMSCollection`
+### Owned: `BuilderCollection`
 
-- `CMSCollection.create(label, fields, url)` is the only way to make one. The fields are not DocFields, so they reach the hooks through `flags.fields`.
+- `BuilderCollection.create(label, fields, url)` is the only way to make one. The fields are not DocFields, so they reach the hooks through `flags.fields`.
 - `before_insert` checks the fields before anything is made.
-- `autoname` sets `CMS <label>` and refuses a name that is a DocType already.
-- `make_schema()` makes the DocType with the current CMS roles.
+- `autoname` sets `Collection <label>` and refuses a name that is a DocType already.
+- `make_schema()` makes the DocType with the current access roles.
 
-### Mapped: `CMSMappedCollection`
+### Mapped: `BuilderMappedCollection`
 
-- `CMSMappedCollection.map(doctype, fields, slug_field, published_field, label, url)`. Only a manager maps.
-- `mapped_fields` (child table `CMS Mapped Collection Field`) holds the fieldnames that pages may show.
+- `BuilderMappedCollection.map(doctype, fields, slug_field, published_field, label, url)`. Only a manager maps.
+- `mapped_fields` (child table `Builder Mapped Collection Field`) holds the fieldnames that pages may show.
 - `before_validate` checks the mapping on insert, through `MappedSchema.validate()`.
-- `make_schema()` adds a `cms_published` Custom Field when no published field is given. Deleting the collection removes that field, and the records stay.
+- `make_schema()` adds a `collection_published` Custom Field when no published field is given. Deleting the collection removes that field, and the records stay.
 
 ## The registry
 
@@ -68,7 +68,7 @@ Every owned DocType has three standard fields: `title` (Data, required), `slug` 
 4. `order` names saved fields by fieldname and new fields by the `key` the client sent with them. Fields that `order` leaves out, such as the standard ones, stay first.
 5. After the save, the removed fields' data goes: a column is dropped, and a multi-reference's child DocType is dropped.
 
-**List settings.** A new DocType gets `title_field = "title"` and `show_title_field_in_link`, so Desk and the CMS list show titles, not hash names. Title, slug and published are "In List View". Title and every reference are "In Standard Filter". The patch `set_collection_list_settings` gives the same settings to collections made before this.
+**List settings.** A new DocType gets `title_field = "title"` and `show_title_field_in_link`, so Desk and the collection list show titles, not hash names. Title, slug and published are "In List View". Title and every reference are "In Standard Filter". The patch `set_collection_list_settings` gives the same settings to collections made before this.
 
 **Delete.** `delete()` refuses while another DocType has a Link to this one, because a Link to a dropped DocType breaks every save of the DocType that holds it. Then it drops the DocType, its table, and its multi-reference tables. Frappe keeps the table of a deleted custom DocType, so `drop_doctype` drops it as well.
 
@@ -90,8 +90,8 @@ It never changes the DocType or its records. `update_fields` always refuses ("Ch
 A reference stores entry names only. A caller who needs more, such as a title, asks the target collection.
 
 - A **reference** is a `Link` whose `options` is the target collection.
-- A **multi-reference** is a `Table MultiSelect`. Its child DocType, such as `CMS Blog Posts Tags`, has one Link field, `entry`. `MultiReference` (`collections/references.py`) reads it, and `to_names(rows)` turns child rows into a list of names.
-- `get_links_to(field)` is the one owner of "which collection does this field point to". It gives None for other fields and for Links outside the CMS, such as `User`. The word is `links_to`, everywhere.
+- A **multi-reference** is a `Table MultiSelect`. Its child DocType, such as `Collection Blog Posts Tags`, has one Link field, `entry`. `MultiReference` (`collections/references.py`) reads it, and `to_names(rows)` turns child rows into a list of names.
+- `get_links_to(field)` is the one owner of "which collection does this field point to". It gives None for other fields and for Links outside the collections, such as `User`. The word is `links_to`, everywhere.
 
 ## The template page
 
@@ -108,16 +108,16 @@ A reference stores entry names only. A caller who needs more, such as a title, a
 | Who | Can |
 | --- | --- |
 | System Manager, Website Manager (`FIXED_ROLES`) | Everything, and are the managers |
-| CMS roles | Create collections, and use every owned collection. Read mapped collections |
-| Managers only | Set the CMS roles. Map a DocType |
+| access roles | Create collections, and use every owned collection. Read mapped collections |
+| Managers only | Set the access roles. Map a DocType |
 
-- The CMS roles are the DocPerms with `create` on `CMS Collection`. `get_cms_roles()` reads the rows, not the meta, because the meta leaves out Custom DocPerm during an install or a patch.
-- `set_cms_roles(roles)` writes them, then `sync_all_collections()` copies them onto every owned DocType, so Frappe checks them on every entry.
+- The access roles are the DocPerms with `create` on `Builder Collection`. `get_access_roles()` reads the rows, not the meta, because the meta leaves out Custom DocPerm during an install or a patch.
+- `set_access_roles(roles)` writes them, then `sync_all_collections()` copies them onto every owned DocType, so Frappe checks them on every entry.
 - A `Custom DocPerm` hook runs the same sync, because Desk's Role Permission Manager can change the roles too.
-- Only standard, enabled, non-automatic roles can be CMS roles. Frappe refuses custom roles on a custom DocType unless Administrator saves it.
-- `CMSAccess(user).as_dict()` gives `is_manager` and `can_create`, and for a manager the current and assignable roles.
+- Only standard, enabled, non-automatic roles can be access roles. Frappe refuses custom roles on a custom DocType unless Administrator saves it.
+- `CollectionsAccess(user).as_dict()` gives `is_manager` and `can_create`, and for a manager the current and assignable roles.
 
-There is no roles UI yet. `set_cms_roles` is in the API only.
+There is no roles UI yet. `set_access_roles` is in the API only.
 
 ## The API
 
@@ -136,6 +136,6 @@ There is no roles UI yet. `set_cms_roles` is in the API only.
 | `update_fields(collection, add, change, remove, order)` | Change the fields (POST) |
 | `delete_collection(collection)` | Delete it (POST) |
 | `get_mappable_doctypes()`, `get_doctype_fields(doctype)` | Choices for Map a DocType. Managers only |
-| `get_access()`, `set_cms_roles(roles)` | Access and roles |
+| `get_access()`, `set_access_roles(roles)` | Access and roles |
 
 There are no entry methods. The dashboard reads and writes entries through Frappe's own methods (`frappe.client.*`, `frappe.desk.reportview.*`), with the user's permissions.

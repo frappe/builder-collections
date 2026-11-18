@@ -1,5 +1,5 @@
 [project]
-name = "builder_cms"
+name = "builder_collections"
 authors = [
     { name = "stravo1", email = "mail.sntn.dev@gmail.com"}
 ]

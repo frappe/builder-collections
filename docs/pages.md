@@ -1,11 +1,11 @@
 # Pages
 
-Pages get entries through Builder's `builder_page_data` hook. The CMS writes no page data scripts. Blocks bind to keys under `builder_cms`, because Builder gives each app's data under the app's name.
+Pages get entries through Builder's `builder_page_data` hook. The app writes no page data scripts. Blocks bind to keys under `builder_collections`, because Builder gives each app's data under the app's name.
 
 | Key | Where | Holds |
 | --- | --- | --- |
-| `builder_cms.entry.<field>` | A collection's template page | One field of the entry at the page's address |
-| `builder_cms.lists.<key>` | Any page with a Collection List | The list's entries. Inside the repeater, a key names a field of one entry, and `url` is the entry's page |
+| `builder_collections.entry.<field>` | A collection's template page | One field of the entry at the page's address |
+| `builder_collections.lists.<key>` | Any page with a Collection List | The list's entries. Inside the repeater, a key names a field of one entry, and `url` is the entry's page |
 
 ## The hook
 
@@ -19,9 +19,9 @@ Pages get entries through Builder's `builder_page_data` hook. The CMS writes no 
 
 `get_page_entry(collection, in_editor)`:
 
-- **Live site.** The entry whose slug is the URL's `slug`, published only. No entry gives `PageDoesNotExistError`, which Builder shows as a 404. Frappe does not store a 404, and Builder never caches a dynamic-route page, so the CMS has no cache code.
+- **Live site.** The entry whose slug is the URL's `slug`, published only. No entry gives `PageDoesNotExistError`, which Builder shows as a 404. Frappe does not store a 404, and Builder never caches a dynamic-route page, so the app has no cache code.
 - **Editor and Preview.** Drafts are included. With no slug, the newest entry shows, so the canvas has data while the user designs.
-- **Entry preview.** When `frappe.flags.builder_cms_preview_entry` is set, that entry is the answer (see [The entry preview](#the-entry-preview)).
+- **Entry preview.** When `frappe.flags.builder_collections_preview_entry` is set, that entry is the answer (see [The entry preview](#the-entry-preview)).
 
 ### Editor requests
 
@@ -38,7 +38,7 @@ A page read goes past the user's permissions, because most visitors are Guests. 
 
 `collections/page_entries.query_page_entries(schema, fields, filters, order_by, start, page_length, include_drafts=False)`:
 
-- Each entry has `name`, `title`, `slug`, `published` and `modified`, plus the fields asked for. These are CMS words. A mapped `User` gives `full_name as title`, for example.
+- Each entry has `name`, `title`, `slug`, `published` and `modified`, plus the fields asked for. These are collection words. A mapped `User` gives `full_name as title`, for example.
 - A multi-reference comes back as a list of names, such as `["a1", "c3"]`.
 - Without drafts, it adds `published = 1` last, so no caller filter can undo it.
 - Without drafts, it also drops references to draft entries. A post whose tags are `["a1", "c3"]`, where `c3` is a draft, gets `["a1"]`. A Guest never learns that a draft exists, not even its name.
@@ -47,12 +47,12 @@ A page read goes past the user's permissions, because most visitors are Guests. 
 
 | Part | Rule |
 | --- | --- |
-| Fields | The collection's own fields and the CMS words only. A mapped collection gives only its `mapped_fields`. No dotted paths, such as `author.email` |
+| Fields | The collection's own fields and the collection words only. A mapped collection gives only its `mapped_fields`. No dotted paths, such as `author.email` |
 | Filters | `[field, operator, value]`, or `{field: value}`. Operators `=`, `!=`, `in`, `like`, `>`, `<` |
 | Sort | A field, then `asc` or `desc` |
 | Page length | 1 to 200 |
 
-Bob's `cms_list_entries` uses the same function with `published_only=False`, then `frappe.get_list`, which keeps the user's permissions.
+Bob's `collections_list_entries` uses the same function with `published_only=False`, then `frappe.get_list`, which keeps the user's permissions.
 
 Known gap: a Builder user who cannot read a collection can still publish a page that lists it. The TODO in `query_page_entries` says to check this on publish.
 
@@ -66,10 +66,10 @@ A Collection List is a block template from the plugin (see [plugin.md](plugin.md
 {
   "isRepeaterBlock": true,
   "dataKey": {
-    "key": "builder_cms.lists.cms_blog_posts_k3x9q1",
+    "key": "builder_collections.lists.collection_blog_posts_k3x9q1",
     "comesFrom": "dataScript",
-    "builder_cms": {
-      "collection": "CMS Blog Posts",
+    "builder_collections": {
+      "collection": "Collection Blog Posts",
       "layout": "grid",
       "limit": 6,
       "filters": [["category", "=", "news"]],
@@ -84,7 +84,7 @@ The key ends in a random part, and the plugin makes a new key each time the entr
 **The read.** `get_entry_lists(page, in_editor)`:
 
 1. Takes `draft_blocks` in the editor, so the canvas shows lists as they are built, and `blocks` on the live site.
-2. Skips the parse when the JSON has no `builder_cms.lists.`.
+2. Skips the parse when the JSON has no `builder_collections.lists.`.
 3. `find_entry_lists` walks the whole block tree and collects each list's key and options.
 4. `get_list_entries(options, include_drafts)` runs one `query_page_entries` per list, newest first, and adds each entry's `url` (`<collection url>/<slug>`).
 
@@ -99,7 +99,7 @@ The plugin makes these blocks (`plugin/src/editor/entryBlocks.ts`). The server d
 - **Entry Details.** A column with one block per shown field, in field order. A new, empty template page gets it at once.
 - **One field.** The Insert panel's "Fields" group has one template per shown field.
 - **Which fields show.** Data, Small Text, Text Editor, Attach Image, Date and Int. Not the slug, not Check, and not references, because a reference holds only names.
-- **Bindings.** A text block binds `innerHTML` to `builder_cms.entry.<field>`. An image binds `src`. The title is an `h1`.
+- **Bindings.** A text block binds `innerHTML` to `builder_collections.entry.<field>`. An image binds `src`. The title is an `h1`.
 - **Rich text** uses Builder's HTML block (`originalElement: "__raw_html__"`), because the editor draws bound HTML only there.
 - **Empty fields.** Builder shows a block's own text, here the field's label, when its value is empty. So each block has a `visibilityCondition` on its own field, and hides on the live site and in previews when the field is empty. Numbers have no condition, because 0 would hide. Pages filled before this have no condition.
 
@@ -111,14 +111,14 @@ The plugin makes these blocks (`plugin/src/editor/entryBlocks.ts`). The server d
 | Builder's Preview and the editor canvas | Drafts too |
 | The dashboard | Every entry the user can read, through Frappe |
 
-An entry is published when its published field is 1: `published` for an owned collection, the chosen Check or `cms_published` for a mapped one.
+An entry is published when its published field is 1: `published` for an owned collection, the chosen Check or `collection_published` for a mapped one.
 
 ## The entry preview
 
 The entry form can show the template page with the form's values before Save. `api.get_entry_preview_html(collection, entry)` calls `collections/entry_preview.get_entry_preview_html`:
 
 1. Checks read permission on the template page.
-2. Shapes the entry as a page read gives it (`get_preview_entry`), with multi-references as names, and puts it in `frappe.flags.builder_cms_preview_entry`.
+2. Shapes the entry as a page read gives it (`get_preview_entry`), with multi-references as names, and puts it in `frappe.flags.builder_collections_preview_entry`.
 3. Replaces `form_dict` with `slug` only. Builder quotes every request argument into the page's query string, and `entry` is a dict. A new entry previews with an empty slug, because `None` cannot be quoted.
 4. Renders the page as Builder's `get_page_preview_html` does, with `for_preview` set, but queues no thumbnail, because this runs while the user types.
 
