@@ -6,6 +6,7 @@ export const Breadcrumbs: Component;
 export const Button: Component;
 export const Checkbox: Component;
 export const Combobox: Component;
+export const Dialog: Component;
 export const Dropdown: Component;
 export const FormControl: Component;
 export const ItemListRow: Component;

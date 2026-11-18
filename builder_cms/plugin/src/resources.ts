@@ -71,6 +71,22 @@ export const getReferencesResource = (
 		auto: true,
 	});
 
+/** A Collection List's entries, drafts included, as the canvas shows them. */
+export const getListEntriesResource = ({
+	collection,
+	limit,
+	filters,
+}: {
+	collection: string;
+	limit: number;
+	filters: unknown[];
+}): Resource<Record<string, unknown>[]> =>
+	createResource({
+		url: "builder_cms.api.get_list_entries",
+		params: { collection, limit, filters },
+		cache: key("list", collection, String(limit), JSON.stringify(filters)),
+	});
+
 /** What this user may do in the CMS. Only a manager maps an existing DocType. */
 export const accessResource: Resource<{ is_manager: boolean; can_create: boolean }> = createResource({
 	url: "builder_cms.api.get_access",
