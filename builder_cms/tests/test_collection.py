@@ -14,7 +14,7 @@ class TestCollection(CMSTestCase):
 	def test_a_collection_makes_its_doctype_and_an_unpublished_template_page(self):
 		collection = self.make_collection([{"label": "Body", "fieldtype": "Text Editor"}])
 
-		fieldnames = [field["fieldname"] for field in collection.fields]
+		fieldnames = collection.fieldnames
 		page = frappe.get_doc("Builder Page", collection.template_page)
 		self.assertEqual(fieldnames, ["title", "slug", "published", "body"])
 		self.assertEqual((collection.name, collection.is_mapped), (f"CMS {collection.label}", False))
@@ -103,7 +103,7 @@ class TestCollection(CMSTestCase):
 			order=["new-1", "body", "teaser"],
 		)
 
-		fieldnames = [field["fieldname"] for field in collection.fields]
+		fieldnames = collection.fieldnames
 		self.assertEqual(fieldnames, ["title", "slug", "published", "cover", "body", "teaser"])
 
 	def test_a_type_change_and_a_standard_field_removal_are_refused(self):

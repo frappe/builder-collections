@@ -22,10 +22,9 @@ def get_entry_preview_html(collection, entry: dict):
 
 def get_preview_entry(collection, entry: dict) -> frappe._dict:
 	"""The entry in the shape a page reads, as `query_page_entries` gives it."""
-	fields = [field["fieldname"] for field in collection.fields]
-	keys = ("name", "title", "slug", "published", "modified", *fields)
+	keys = ("name", "title", "slug", "published", "modified", *collection.fieldnames)
 	shaped = frappe._dict({key: entry.get(key) for key in keys})
-	flatten_multi_references(collection.schema, [shaped], fields)
+	flatten_multi_references(collection.schema, [shaped], collection.fieldnames)
 	return shaped
 
 

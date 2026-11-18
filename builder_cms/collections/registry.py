@@ -30,6 +30,12 @@ def get_collection(name: str):
 	return collection
 
 
+def get_cached_collection(name: str | None):
+	"""A collection for a page read, which goes past permissions. None for a name that is not a collection."""
+	doctype = get_collection_doctype(name) if name else None
+	return frappe.get_cached_doc(doctype, name) if doctype else None
+
+
 def get_collections() -> list[dict]:
 	"""The collections this user can read, by label. Each row's `doctype` tells owned from mapped."""
 	rows = [
@@ -51,4 +57,4 @@ def find_collection(page) -> frappe._dict | None:
 
 def get_collection_for_page(page):
 	found = find_collection(page)
-	return frappe.get_cached_doc(found.doctype, found.name) if found else None
+	return get_cached_collection(found.name) if found else None

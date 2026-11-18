@@ -40,6 +40,10 @@ class CollectionBase(Document):
 	def fields(self) -> list[dict]:
 		return [self.describe_field(field) for field in self.schema.fields]
 
+	@property
+	def fieldnames(self) -> list[str]:
+		return [field.fieldname for field in self.schema.fields]
+
 	def describe_field(self, field) -> dict:
 		described = {key: field.get(key) for key in DESCRIBED_FIELD_KEYS}
 		if links_to := get_links_to(field):

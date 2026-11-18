@@ -12,7 +12,7 @@ from frappe.utils import cint
 
 from builder_cms.collections.entry_preview import PREVIEW_FLAG
 from builder_cms.collections.page_entries import query_page_entries
-from builder_cms.collections.registry import get_collection_doctype, get_collection_for_page
+from builder_cms.collections.registry import get_cached_collection, get_collection_for_page
 
 LIST_PREFIX = "builder_cms.lists."
 LIST_KEY = re.compile(r"builder_cms\.lists\.(\w+)")
@@ -42,10 +42,13 @@ def get_entries(collection, slug: str | None, in_editor: bool) -> list[dict]:
 	"""In the editor, a page with no slug yet shows the newest entry, so the canvas has data."""
 	if not slug and not in_editor:
 		return []
-	fields = [field["fieldname"] for field in collection.fields]
 	filters = {"slug": slug} if slug else None
 	return query_page_entries(
-		collection.schema, fields=fields, filters=filters, page_length=1, include_drafts=in_editor
+		collection.schema,
+		fields=collection.fieldnames,
+		filters=filters,
+		page_length=1,
+		include_drafts=in_editor,
 	)
 
 
@@ -73,13 +76,12 @@ def find_entry_lists(blocks: list[dict]) -> dict[str, dict]:
 
 def get_list_entries(options: dict, include_drafts: bool) -> list[dict]:
 	"""A list's entries, newest first, each with the `url` of its page."""
-	doctype = get_collection_doctype(options.get("collection"))
-	if not doctype:
+	collection = get_cached_collection(options.get("collection"))
+	if not collection:
 		return []
-	collection = frappe.get_cached_doc(doctype, options["collection"])
 	entries = query_page_entries(
 		collection.schema,
-		fields=[field["fieldname"] for field in collection.fields],
+		fields=collection.fieldnames,
 		filters=[to_filter(*row) for row in options.get("filters") or []],
 		page_length=cint(options.get("limit")) or 20,
 		include_drafts=include_drafts,

@@ -12,7 +12,7 @@ import frappe
 
 from builder_cms.collections.query import to_frappe_query
 from builder_cms.collections.references import get_links_to, get_multi_references
-from builder_cms.collections.registry import get_collection_doctype
+from builder_cms.collections.registry import get_cached_collection
 
 
 def query_page_entries(
@@ -87,8 +87,6 @@ def get_published_names(collection: str, names: set[str]) -> set[str]:
 	"""Which of `names` are published entries of `collection`, in one query."""
 	if not names:
 		return set()
-	published_field = frappe.get_cached_doc(
-		get_collection_doctype(collection), collection
-	).schema.published_field
+	published_field = get_cached_collection(collection).schema.published_field
 	filters = {"name": ["in", list(names)], published_field: 1}
 	return set(frappe.get_all(collection, filters=filters, pluck="name"))
