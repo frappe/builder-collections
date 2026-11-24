@@ -1,6 +1,7 @@
 """Finds collections in both of their DocTypes, so callers never name a table.
 
-A collection is named by the DocType that holds its entries. That name is never in both tables.
+An owned collection is named `Collection <label>`, and a mapped one by the DocType that holds its
+entries. A name is never in both tables.
 """
 
 import frappe
@@ -9,6 +10,9 @@ from frappe import _
 COLLECTION_DOCTYPE = "Builder Collection"
 MAPPED_COLLECTION_DOCTYPE = "Builder Mapped Collection"
 COLLECTION_DOCTYPES = (COLLECTION_DOCTYPE, MAPPED_COLLECTION_DOCTYPE)
+# every owned collection keeps its entries here, and its fields as rows of the collection
+ENTRY_DOCTYPE = "Builder Collection Entry"
+FIELD_DOCTYPE = "Builder Collection Field"
 LIST_FIELDS = ("name", "label", "url", "template_page")
 
 

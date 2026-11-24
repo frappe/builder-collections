@@ -1,26 +1,36 @@
-"""The DocType behind a collection. An owned schema makes and changes it. A mapped schema only reads it."""
+"""What a collection's entries hold, and where. An owned schema keeps its fields as rows of the
+collection and its entries in `Builder Collection Entry`. A mapped schema only reads another DocType."""
 
 import re
 import unicodedata
 
 import frappe
 from frappe import _
-from frappe.model import no_value_fields
-from frappe.utils import get_table_name
+from frappe.model import default_fields, no_value_fields
 
-from builder_collections.collections.registry import COLLECTION_DOCTYPES, is_collection
+from builder_collections.collections.entries import (
+	count_entries,
+	delete_collection_entries,
+	get_published_names,
+	remove_data_key,
+	select_entries,
+)
+from builder_collections.collections.registry import COLLECTION_DOCTYPES, FIELD_DOCTYPE, is_collection
 
-MODULE = "Builder Collections"
+# an owned collection is named `Collection <label>`
 PREFIX = "Collection "
 PUBLISHED_CUSTOM_FIELD = "collection_published"
 
-# Desk and the collection list show the title, not the hash name
-LIST_SETTINGS = {"title_field": "title", "show_title_field_in_link": 1}
-LISTED = {"in_list_view": 1, "in_standard_filter": 1}
 STANDARD_FIELDS = (
-	{"fieldname": "title", "label": "Title", "fieldtype": "Data", "reqd": 1, **LISTED},
-	{"fieldname": "slug", "label": "Slug", "fieldtype": "Data", "reqd": 1, "unique": 1, "in_list_view": 1},
-	{"fieldname": "published", "label": "Published", "fieldtype": "Check", "default": "0", "in_list_view": 1},
+	{"fieldname": "title", "label": "Title", "fieldtype": "Data", "reqd": 1, "in_standard_filter": 1},
+	{"fieldname": "slug", "label": "Slug", "fieldtype": "Data", "reqd": 1, "in_standard_filter": 0},
+	{
+		"fieldname": "published",
+		"label": "Published",
+		"fieldtype": "Check",
+		"reqd": 0,
+		"in_standard_filter": 0,
+	},
 )
 STANDARD_FIELDNAMES = frozenset(field["fieldname"] for field in STANDARD_FIELDS)
 REFERENCE_TYPES = frozenset({"Link", "Table MultiSelect"})
@@ -43,72 +53,59 @@ def has_value(field) -> bool:
 	return field.fieldtype == "Table MultiSelect" or field.fieldtype not in no_value_fields
 
 
-def drop_doctype(doctype: str) -> None:
-	"""Frappe keeps the table of a deleted custom DocType, so this drops it too."""
-	frappe.delete_doc("DocType", doctype, ignore_permissions=True)
-	frappe.db.sql_ddl(f"DROP TABLE IF EXISTS `{get_table_name(doctype)}`")
-
-
 class OwnedSchema:
 	is_editable = True
 	slug_field, published_field, title_field = "slug", "published", "title"
 
-	def __init__(self, doctype: str):
-		self.doctype = doctype
+	def __init__(self, collection):
+		self.collection = collection
+
+	@property
+	def name(self) -> str:
+		return self.collection.name
 
 	@property
 	def fields(self) -> list:
-		return [
-			field for field in frappe.get_meta(self.doctype).fields if field.fieldname and has_value(field)
-		]
+		return [*map(frappe._dict, STANDARD_FIELDS), *self.collection.entry_fields]
 
-	def create(self, fields: list[dict], roles: list[str]) -> None:
-		rows = self.get_new_field_rows(fields, taken=())
-		self.make_reference_tables(rows)
-		frappe.get_doc(
-			{
-				"doctype": "DocType",
-				"name": self.doctype,
-				"module": MODULE,
-				"custom": 1,
-				"autoname": "hash",
-				**LIST_SETTINGS,
-				"fields": [*STANDARD_FIELDS, *rows],
-				"permissions": [{"role": role, **FULL_ACCESS} for role in roles],
-			}
-		).insert(ignore_permissions=True)
+	def get_entries(self, query: dict, ignore_permissions: bool = True) -> list[dict]:
+		return select_entries(self, ignore_permissions=ignore_permissions, **query)
+
+	def count_entries(self, filters=None, ignore_permissions: bool = True) -> int:
+		return count_entries(self, filters, ignore_permissions)
+
+	def get_published_names(self, names: set[str]) -> set[str]:
+		return get_published_names(self.name, names)
 
 	def update_fields(self, add: list[dict], change: list[dict], remove: list[str], order: list[str]) -> None:
-		document = frappe.get_doc("DocType", self.doctype)
-		removed = [self.pop_field(document, fieldname) for fieldname in remove]
+		"""One save of the collection. A removed field's values leave every entry in one statement."""
+		removed = [self.pop_field(fieldname) for fieldname in remove]
 		for row in change:
-			self.change_field(document, row)
-		rows = self.get_new_field_rows(add, taken=[row.fieldname for row in document.fields])
-		self.make_reference_tables(rows)
+			self.change_field(row)
+		rows = self.get_new_field_rows(add, taken=[row.fieldname for row in self.collection.entry_fields])
 		for row in rows:
-			document.append("fields", row)
+			self.collection.append("entry_fields", row)
 		if order:
 			added = {field.get("key"): row["fieldname"] for field, row in zip(add, rows, strict=True)}
-			self.reorder_fields(document, [added.get(name, name) for name in order])
-		document.save(ignore_permissions=True)
+			self.reorder_fields([added.get(name, name) for name in order])
+		self.collection.save()
 		for row in removed:
-			self.drop_field_data(row)
+			remove_data_key(self.name, row.fieldname)
 
-	def reorder_fields(self, document, order: list[str]) -> None:
-		"""Fields `order` leaves out, such as the standard ones, stay first."""
+	def reorder_fields(self, order: list[str]) -> None:
 		position = {fieldname: index for index, fieldname in enumerate(order)}
-		document.fields.sort(key=lambda row: position.get(row.fieldname, -1))
-		for index, row in enumerate(document.fields, start=1):
+		self.collection.entry_fields.sort(key=lambda row: position.get(row.fieldname, -1))
+		for index, row in enumerate(self.collection.entry_fields, start=1):
 			row.idx = index
 
-	def pop_field(self, document, fieldname: str):
+	def pop_field(self, fieldname: str):
 		if fieldname in STANDARD_FIELDNAMES:
 			frappe.throw(_("Every collection needs the field {0}.").format(fieldname))
-		row = self.find_field(document, fieldname)
-		document.remove(row)
+		row = self.find_field(fieldname)
+		self.collection.remove(row)
 		return row
 
-	def change_field(self, document, change: dict) -> None:
+	def change_field(self, change: dict) -> None:
 		refused = set(change) - {"fieldname", *CHANGEABLE_PROPERTIES}
 		if refused:
 			frappe.throw(
@@ -116,55 +113,33 @@ class OwnedSchema:
 					"Only the label, the required flag and the quick filter can change. Remove the field and add it again."
 				)
 			)
-		row = self.find_field(document, change.get("fieldname"))
+		row = self.find_field(change.get("fieldname"))
 		row.update({key: change[key] for key in CHANGEABLE_PROPERTIES if key in change})
 
-	def find_field(self, document, fieldname: str | None):
-		row = next((row for row in document.fields if row.fieldname == fieldname), None)
+	def find_field(self, fieldname: str | None):
+		row = next((row for row in self.collection.entry_fields if row.fieldname == fieldname), None)
 		if not row:
-			frappe.throw(_("{0} has no field {1}.").format(self.doctype, fieldname))
+			frappe.throw(_("{0} has no field {1}.").format(self.name, fieldname))
 		return row
 
-	def drop_field_data(self, row) -> None:
-		if row.fieldtype == "Table MultiSelect":
-			drop_doctype(row.options)
-		elif frappe.db.has_column(self.doctype, row.fieldname):
-			frappe.db.drop_columns(self.doctype, [row.fieldname])
-
-	def set_roles(self, roles: list[str]) -> None:
-		document = frappe.get_doc("DocType", self.doctype)
-		if sorted(row.role for row in document.permissions) == sorted(roles):
-			return
-		document.permissions = []
-		for role in roles:
-			document.append("permissions", {"role": role, **FULL_ACCESS})
-		document.save(ignore_permissions=True)
-
 	def delete(self) -> None:
-		tables = [field.options for field in self.fields if field.fieldtype == "Table MultiSelect"]
-		self.assert_unreferenced(ignored=tables)
-		drop_doctype(self.doctype)
-		for table in tables:
-			drop_doctype(table)
+		self.assert_unreferenced()
+		delete_collection_entries(self.name)
 
-	def assert_unreferenced(self, ignored: list[str]) -> None:
-		"""A Link to a dropped DocType breaks every save of the DocType that holds it."""
-		holders = frappe.get_all(
-			"DocField",
-			filters={
-				"fieldtype": "Link",
-				"options": self.doctype,
-				"parent": ["not in", [self.doctype, *ignored]],
-			},
-			pluck="parent",
-			distinct=True,
-		)
+	def assert_unreferenced(self) -> None:
+		"""A reference to a deleted collection would refuse every save of the entries that hold it."""
+		filters = {
+			"options": self.name,
+			"fieldtype": ["in", list(REFERENCE_TYPES)],
+			"parent": ["!=", self.name],
+		}
+		holders = frappe.get_all(FIELD_DOCTYPE, filters=filters, pluck="parent", distinct=True)
 		if holders:
 			frappe.throw(_("Remove the fields that link to it first, in {0}.").format(", ".join(holders)))
 
 	def get_new_field_rows(self, fields: list[dict], taken) -> list[dict]:
-		# a page gives each listed entry its `url`, so no field may take the name
-		taken = {"name", "url", *STANDARD_FIELDNAMES, *taken}
+		# a page gives each listed entry its `url`, and an entry has Frappe's standard columns
+		taken = {"url", *default_fields, *STANDARD_FIELDNAMES, *taken}
 		rows = []
 		for field in fields:
 			row = self.get_new_field_row(field, taken)
@@ -195,29 +170,6 @@ class OwnedSchema:
 			frappe.throw(_('Pick the collection that "{0}" links to.').format(label))
 		return collection
 
-	def make_reference_tables(self, rows: list[dict]) -> None:
-		for row in rows:
-			if row["fieldtype"] == "Table MultiSelect":
-				row["options"] = self.make_reference_table(row["fieldname"], row["options"])
-
-	def make_reference_table(self, fieldname: str, links_to: str) -> str:
-		"""A multi-reference stores its entries in a child DocType, such as `Collection Blog Post Tags`, with one Link."""
-		name = f"{self.doctype} {fieldname.replace('_', ' ').title()}"
-		if frappe.db.exists("DocType", name):
-			frappe.throw(_("A DocType called {0} already exists.").format(name))
-		link = {"fieldname": "entry", "label": "Entry", "fieldtype": "Link", "options": links_to, "reqd": 1}
-		frappe.get_doc(
-			{
-				"doctype": "DocType",
-				"name": name,
-				"module": MODULE,
-				"custom": 1,
-				"istable": 1,
-				"fields": [link],
-			}
-		).insert(ignore_permissions=True)
-		return name
-
 
 class MappedSchema:
 	"""An existing DocType. The app reads the chosen fields and never changes its records or fields."""
@@ -230,9 +182,27 @@ class MappedSchema:
 		self.slug_field, self.published_field = slug_field, published_field
 
 	@property
+	def name(self) -> str:
+		return self.doctype
+
+	@property
 	def fields(self) -> list:
 		meta = frappe.get_meta(self.doctype)
 		return [field for field in meta.fields if field.fieldname in self.public_fieldnames]
+
+	def get_entries(self, query: dict, ignore_permissions: bool = True) -> list[dict]:
+		return (frappe.get_all if ignore_permissions else frappe.get_list)(self.doctype, **query)
+
+	def count_entries(self, filters=None, ignore_permissions: bool = True) -> int:
+		if ignore_permissions:
+			return frappe.db.count(self.doctype, filters)
+		from frappe.client import get_count
+
+		return get_count(self.doctype, filters)
+
+	def get_published_names(self, names: set[str]) -> set[str]:
+		filters = {"name": ["in", list(names)], self.published_field: 1}
+		return set(frappe.get_all(self.doctype, filters=filters, pluck="name"))
 
 	@property
 	def title_field(self) -> str:

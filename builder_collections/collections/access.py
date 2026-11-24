@@ -1,14 +1,18 @@
 """Who can use the app.
 
 The access roles are the DocPerms with `create` on `Builder Collection`. The app writes them onto
-each owned collection DocType, so Frappe enforces them on every entry.
+`Builder Collection Entry`, so Frappe enforces them on every entry of every owned collection.
 """
 
 import frappe
 from frappe import _
 from frappe.permissions import AUTOMATIC_ROLES, setup_custom_perms
 
-from builder_collections.collections.registry import COLLECTION_DOCTYPE, MAPPED_COLLECTION_DOCTYPE
+from builder_collections.collections.registry import (
+	COLLECTION_DOCTYPE,
+	ENTRY_DOCTYPE,
+	MAPPED_COLLECTION_DOCTYPE,
+)
 from builder_collections.collections.schema import FULL_ACCESS
 
 # they always have access, so no picker shows them
@@ -60,10 +64,6 @@ def get_access_roles() -> list[str]:
 	return sorted({role for role in roles if role not in FIXED_ROLES})
 
 
-def get_collection_roles() -> list[str]:
-	return [*FIXED_ROLES, *get_access_roles()]
-
-
 def set_access_roles(roles: list[str]) -> list[str]:
 	CollectionsAccess().assert_manager()
 	refused = sorted(set(roles) - set(get_assignable_roles()))
@@ -95,19 +95,18 @@ def sync_all_collections(doc=None, method=None) -> None:
 	"""Also a `Custom DocPerm` hook, because Desk's Role Permission Manager changes the access roles too."""
 	if doc and doc.parent != COLLECTION_DOCTYPE:
 		return
-	roles = get_collection_roles()
-	for name in frappe.get_all(COLLECTION_DOCTYPE, pluck="name"):
-		frappe.get_doc(COLLECTION_DOCTYPE, name).schema.set_roles(roles)
-	sync_mapped_collection_roles()
+	sync_roles(ENTRY_DOCTYPE, FULL_ACCESS)
+	# only a manager makes a mapped collection, so the access roles only read them
+	sync_roles(MAPPED_COLLECTION_DOCTYPE, {"read": 1})
 
 
-def sync_mapped_collection_roles() -> None:
-	"""The access roles read mapped collections. Only a manager makes them, so the roles never get more."""
-	setup_custom_perms(MAPPED_COLLECTION_DOCTYPE)
+def sync_roles(doctype: str, access: dict) -> None:
+	"""Gives each access role `access` on `doctype`, and takes it from roles that lost access."""
+	setup_custom_perms(doctype)
 	wanted = set(get_access_roles())
-	filters = {"parent": MAPPED_COLLECTION_DOCTYPE, "role": ["not in", FIXED_ROLES]}
+	filters = {"parent": doctype, "role": ["not in", FIXED_ROLES]}
 	current = set(frappe.get_all("Custom DocPerm", filters=filters, pluck="role"))
 	for role in current - wanted:
-		remove_role(MAPPED_COLLECTION_DOCTYPE, role)
+		remove_role(doctype, role)
 	for role in wanted - current:
-		add_role(MAPPED_COLLECTION_DOCTYPE, role, {"read": 1})
+		add_role(doctype, role, access)

@@ -4,11 +4,9 @@ Pages read past permissions, because visitors are often Guests. So a read touche
 collection's fields only, and without drafts it sees published entries only. That includes
 references: a draft that a reference points at is left out, so not even its name reaches a Guest.
 
-The dashboard reads and writes entries through Frappe, with the user's permissions, and
-does not use this module.
+The dashboard reads and writes entries with the user's permissions, through `entries_api`,
+and does not use this module.
 """
-
-import frappe
 
 from builder_collections.collections.query import to_frappe_query
 from builder_collections.collections.references import get_links_to, get_multi_references
@@ -33,7 +31,7 @@ def query_page_entries(
 	frappe_query = to_frappe_query(
 		schema, fields, filters, order_by, start, page_length, published_only=not include_drafts
 	)
-	entries = frappe.get_all(schema.doctype, **frappe_query)
+	entries = schema.get_entries(frappe_query)
 	flatten_multi_references(schema, entries, fields or [])
 	if not include_drafts:
 		hide_draft_references(schema, entries, fields or [])
@@ -87,6 +85,4 @@ def get_published_names(collection: str, names: set[str]) -> set[str]:
 	"""Which of `names` are published entries of `collection`, in one query."""
 	if not names:
 		return set()
-	published_field = get_cached_collection(collection).schema.published_field
-	filters = {"name": ["in", list(names)], published_field: 1}
-	return set(frappe.get_all(collection, filters=filters, pluck="name"))
+	return get_cached_collection(collection).schema.get_published_names(names)

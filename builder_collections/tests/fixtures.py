@@ -1,7 +1,7 @@
 # Copyright (c) 2026, stravo1 and contributors
 # For license information, please see license.txt
 
-"""Making a collection runs DDL, and DDL commits. So each test deletes what it made."""
+"""Setting the access roles changes DocPerms and commits. So each test deletes what it made."""
 
 import frappe
 from frappe.tests import IntegrationTestCase
@@ -9,8 +9,11 @@ from frappe.tests import IntegrationTestCase
 from builder_collections.builder_collections.doctype.builder_collection.builder_collection import (
 	BuilderCollection,
 )
+from builder_collections.builder_collections.doctype.builder_collection_entry.builder_collection_entry import (
+	new_entry,
+)
 from builder_collections.collections.access import get_access_roles, set_access_roles
-from builder_collections.collections.registry import get_collection_doctype
+from builder_collections.collections.registry import COLLECTION_DOCTYPE, get_collection_doctype
 
 EDITOR_ROLE = "Collection Test Editor"
 EDITOR = "collections-editor@example.com"
@@ -66,5 +69,5 @@ class CollectionsTestCase(IntegrationTestCase):
 
 
 def make_entry(collection: str, **values) -> str:
-	"""Inserts through Frappe as the current user, the way the dashboard saves entries."""
-	return frappe.get_doc({"doctype": collection, **values}).insert().name
+	"""Inserts as the current user, the way the dashboard saves entries."""
+	return new_entry(frappe.get_doc(COLLECTION_DOCTYPE, collection), values).name

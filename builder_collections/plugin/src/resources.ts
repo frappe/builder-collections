@@ -11,10 +11,23 @@ import type { Collection, Field } from "./collections";
  */
 const key = (...parts: string[]) => ["builder_collections", ...parts];
 
+/** The key Frappe's list view caches a DocType's meta under. */
+const META_KEY = (doctype: string) => ["Meta", doctype];
+
 const API = "builder_collections.api";
+/** A collection's entries, owned or mapped. An owned collection has no DocType, so Frappe's own methods cannot reach them. */
+const ENTRIES_API = "builder_collections.entries_api";
 
 /** Calls an API method of the app, such as `callMethod("update_fields", {...})`, for a write or a one-off read. */
 export const callMethod = (method: string, params?: Record<string, unknown>) => call(`${API}.${method}`, params);
+
+/** Calls an entries method, such as `callEntriesMethod("delete_entries", {...})`. */
+export const callEntriesMethod = (method: string, params?: Record<string, unknown>) =>
+	call(`${ENTRIES_API}.${method}`, params);
+
+/** The address of an entries method, for a download the browser opens. */
+export const getEntriesMethodUrl = (method: string, params: Record<string, string>) =>
+	`/api/method/${ENTRIES_API}.${method}?${new URLSearchParams(params)}`;
 
 export type Resource<T> = {
 	data: T | null;
@@ -88,8 +101,12 @@ export const useCollectionUpdates = () =>
 		() => ["Builder Collection", "Builder Mapped Collection"],
 		(names) => {
 			collectionsResource.reload();
-			// only fields a view loaded: a deleted collection has none to ask for
-			names.forEach((name) => getCachedResource(key("fields", name))?.reload());
+			// only fields a view loaded: a deleted collection has none to ask for. The list view's
+			// meta goes with them, as an owned collection's meta comes from its fields
+			names.forEach((name) => {
+				getCachedResource(key("fields", name))?.reload();
+				getCachedResource(META_KEY(name))?.reload();
+			});
 		},
 	);
 
@@ -101,33 +118,39 @@ export const getFieldsResource = (collection: string): Resource<Field[]> =>
 		auto: true,
 	});
 
+/**
+ * Gives Frappe's list view an owned collection's fields. The list view reads a DocType's meta through
+ * a resource cached under `["Meta", doctype]`, and a resource asked for again by its key is the same
+ * one. So this resource, made first, is the one the list view reads. Call it before `useListView`.
+ */
+export const seedEntryMeta = (collection: string) =>
+	createResource({
+		url: `${ENTRIES_API}.get_entry_meta`,
+		params: { collection },
+		cache: META_KEY(collection),
+		auto: true,
+	});
+
+/** The entries list. It takes the same options as a list resource of a DocType. */
 export const getEntriesResource = (collection: string): ListResource<Record<string, any>> =>
-	createListResource({ doctype: collection, cache: key("entries", collection) });
+	createListResource({ doctype: collection, url: `${ENTRIES_API}.get_entries`, cache: key("entries", collection) });
 
 export const getCountResource = (collection: string): Resource<number> =>
-	createResource({ url: "frappe.client.get_count", cache: key("count", collection) });
+	createResource({ url: `${ENTRIES_API}.get_entry_count`, cache: key("count", collection) });
 
 export const getEntryResource = (collection: string, name: string): Resource<Record<string, any>> =>
 	createResource({
-		url: "frappe.client.get",
-		params: { doctype: collection, name },
+		url: `${ENTRIES_API}.get_entry`,
+		params: { collection, name },
 		cache: key("entry", collection, name),
 		auto: true,
 	});
 
 /** The entries a reference field can pick. An owned collection lists titles, a mapped one names. */
-export const getReferencesResource = (
-	collection: string,
-	hasTitle: boolean,
-): Resource<{ name: string; title?: string }[]> =>
+export const getReferencesResource = (collection: string): Resource<{ name: string; title?: string }[]> =>
 	createResource({
-		url: "frappe.client.get_list",
-		params: {
-			doctype: collection,
-			fields: hasTitle ? ["name", "title"] : ["name"],
-			order_by: "modified desc",
-			limit_page_length: 500,
-		},
+		url: `${ENTRIES_API}.get_reference_entries`,
+		params: { collection },
 		cache: key("references", collection),
 		auto: true,
 	});

@@ -8,19 +8,21 @@ import frappe
 from builder_collections.builder_collections.doctype.builder_collection.builder_collection import (
 	BuilderCollection,
 )
-from builder_collections.collections.registry import get_collection
-from builder_collections.tests.fixtures import OUTSIDER, CollectionsTestCase
+from builder_collections.collections.registry import ENTRY_DOCTYPE, get_collection
+from builder_collections.entries_api import get_entry_meta
+from builder_collections.tests.fixtures import OUTSIDER, CollectionsTestCase, make_entry
 
 
 class TestCollection(CollectionsTestCase):
-	def test_a_collection_makes_its_doctype_and_an_unpublished_template_page(self):
+	def test_a_collection_makes_field_rows_and_an_unpublished_template_page_but_no_doctype(self):
 		collection = self.make_collection([{"label": "Body", "fieldtype": "Text Editor"}])
 
 		fieldnames = collection.fieldnames
 		page = frappe.get_doc("Builder Page", collection.template_page)
 		self.assertEqual(fieldnames, ["title", "slug", "published", "body"])
+		self.assertEqual([row.fieldname for row in collection.entry_fields], ["body"])
 		self.assertEqual((collection.name, collection.is_mapped), (f"Collection {collection.label}", False))
-		self.assertTrue(frappe.db.exists("DocType", collection.name))
+		self.assertFalse(frappe.db.exists("DocType", collection.name))
 		self.assertEqual(collection.url, "/" + collection.label.lower().replace(" ", "-"))
 		self.assertEqual((page.route, page.published), (f"{collection.url.strip('/')}/:slug", 0))
 
@@ -28,15 +30,18 @@ class TestCollection(CollectionsTestCase):
 		target = self.make_collection()
 		collection = self.make_collection([{"label": "Author", "fieldtype": "Link", "options": target.name}])
 
-		meta = frappe.get_meta(collection.name)
-		self.assertEqual(meta.title_field, "title")
+		[meta] = get_entry_meta(collection.name)["docs"]
+		self.assertEqual(meta["title_field"], "title")
 		self.assertEqual(
-			[field.fieldname for field in meta.fields if field.in_list_view], ["title", "slug", "published"]
+			[field["fieldname"] for field in meta["fields"] if field["in_list_view"]],
+			["title", "slug", "published"],
 		)
 		self.assertEqual(
-			[field.fieldname for field in meta.fields if field.in_standard_filter],
+			[field["fieldname"] for field in meta["fields"] if field["in_standard_filter"]],
 			["title", "author"],
 		)
+		# a list's reference filter searches the entries, as no DocType holds one collection's entries
+		self.assertEqual(meta["fields"][-1]["options"], ENTRY_DOCTYPE)
 
 	def test_a_new_url_moves_the_template_page(self):
 		collection = self.make_collection(url="Blog Posts")
@@ -57,13 +62,14 @@ class TestCollection(CollectionsTestCase):
 		with self.assertRaises(frappe.ValidationError):
 			frappe.delete_doc("Builder Page", page.name)
 
-	def test_deleting_a_collection_drops_its_doctype_and_page(self):
+	def test_deleting_a_collection_deletes_its_entries_and_page(self):
 		collection = self.make_collection()
+		entry = make_entry(collection.name, title="Gone", slug="gone")
 		page = collection.template_page
 
 		self.delete_collection(collection.name)
 
-		self.assertFalse(frappe.db.exists("DocType", collection.name))
+		self.assertFalse(frappe.db.exists(ENTRY_DOCTYPE, entry))
 		self.assertFalse(frappe.db.exists("Builder Page", page))
 
 	def test_a_field_change_tells_open_views(self):
@@ -85,6 +91,7 @@ class TestCollection(CollectionsTestCase):
 			add=[{"label": "Featured", "fieldtype": "Check"}],
 			change=[{"fieldname": "teaser", "label": "Summary", "reqd": 1, "in_standard_filter": 1}],
 		)
+		entry = make_entry(collection.name, title="Hi", slug="hi", teaser="Short", featured=1)
 		collection.update_fields(remove=["featured"])
 
 		fields = {field["fieldname"]: field for field in collection.fields}
@@ -93,7 +100,8 @@ class TestCollection(CollectionsTestCase):
 			("Summary", 1, 1),
 		)
 		self.assertNotIn("featured", fields)
-		self.assertFalse(frappe.db.has_column(collection.name, "featured"))
+		data = frappe.parse_json(frappe.db.get_value(ENTRY_DOCTYPE, entry, "data"))
+		self.assertEqual(data, {"teaser": "Short"})
 
 	def test_fields_are_reordered_with_new_ones_named_by_their_key(self):
 		collection = self.make_collection(

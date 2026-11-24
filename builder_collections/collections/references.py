@@ -1,8 +1,11 @@
-"""A multi-reference: a Table MultiSelect whose child DocType holds one Link. Callers see a list of entry names."""
+"""References between collections. An owned collection's field row names the collection it links to,
+and its entries keep a multi-reference as a list of entry names. A mapped DocType keeps a
+multi-reference as a Table MultiSelect whose child DocType holds one Link. Callers see a list of
+entry names either way."""
 
 import frappe
 
-from builder_collections.collections.registry import is_collection
+from builder_collections.collections.registry import FIELD_DOCTYPE, is_collection
 
 
 class MultiReference:
@@ -26,11 +29,16 @@ class MultiReference:
 		return [row[self.link_field.fieldname] for row in rows or []]
 
 
+def is_reference_table(field) -> bool:
+	"""A mapped DocType's multi-reference, which keeps its entries as child rows."""
+	return field.fieldtype == "Table MultiSelect" and field.get("doctype") != FIELD_DOCTYPE
+
+
 def get_links_to(field) -> str | None:
 	"""The collection a reference field links to. None for other fields and for Links outside the collections, such as User."""
-	if field.fieldtype == "Table MultiSelect":
+	if is_reference_table(field):
 		links_to = MultiReference(field).links_to
-	elif field.fieldtype == "Link":
+	elif field.fieldtype in ("Link", "Table MultiSelect"):
 		links_to = field.options
 	else:
 		return None
@@ -38,9 +46,5 @@ def get_links_to(field) -> str | None:
 
 
 def get_multi_references(schema) -> dict[str, MultiReference]:
-	"""The collection's multi-reference fields, by fieldname. They have no column, only child rows."""
-	return {
-		field.fieldname: MultiReference(field)
-		for field in schema.fields
-		if field.fieldtype == "Table MultiSelect"
-	}
+	"""A mapped collection's multi-reference fields, by fieldname. They have no column, only child rows."""
+	return {field.fieldname: MultiReference(field) for field in schema.fields if is_reference_table(field)}

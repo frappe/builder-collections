@@ -5,6 +5,10 @@ import frappe
 from builder.ai.agent import pending
 
 from builder_collections.agent import as_json
+from builder_collections.builder_collections.doctype.builder_collection_entry.builder_collection_entry import (
+	get_entry_doc,
+	new_entry,
+)
 from builder_collections.collections import registry
 from builder_collections.collections.query import to_frappe_query
 from builder_collections.collections.references import get_multi_references
@@ -22,11 +26,14 @@ def list_entries(ctx, args: dict) -> str:
 		page_length=min(int(args.get("limit") or 20), 100),
 		published_only=False,
 	)
-	return as_json(frappe.get_list(collection.name, **query))
+	return as_json(collection.schema.get_entries(query, ignore_permissions=False))
 
 
 def get_entry(ctx, args: dict) -> str:
 	collection = registry.get_collection(args.get("collection"))
+	if not collection.is_mapped:
+		entry = get_entry_doc(collection, args.get("entry")).as_entry()
+		return as_json({key: entry.get(key) for key in ("name", *collection.fieldnames)})
 	doc = frappe.get_doc(collection.name, args.get("entry"))
 	doc.check_permission("read")
 	values = doc.as_dict()
@@ -37,18 +44,12 @@ def get_entry(ctx, args: dict) -> str:
 	return as_json(entry)
 
 
-def to_doc_values(collection, values: dict) -> dict:
-	"""The entry's values as the DocType stores them. A multi-reference takes entry names."""
+def assert_known_fields(collection, values: dict) -> None:
 	known = set(collection.fieldnames)
 	if unknown := set(values) - known:
 		frappe.throw(
 			f"{collection.label} has no fields {', '.join(sorted(unknown))}. It has {', '.join(sorted(known))}."
 		)
-	stored = dict(values)
-	for fieldname, reference in get_multi_references(collection.schema).items():
-		if fieldname in stored:
-			stored[fieldname] = [{reference.link_field.fieldname: name} for name in stored[fieldname] or []]
-	return stored
 
 
 def save_entry(ctx, args: dict) -> str:
@@ -56,14 +57,15 @@ def save_entry(ctx, args: dict) -> str:
 	collection = registry.get_collection(args.get("collection"))
 	if collection.is_mapped:
 		return f"DECLINED: {collection.label} is mapped, so its records are edited in Desk."
-	values = to_doc_values(collection, args.get("values") or {})
+	values = dict(args.get("values") or {})
+	assert_known_fields(collection, values)
 	if args.get("entry"):
-		doc = frappe.get_doc(collection.name, args["entry"])
-		doc.update(values)
+		doc = get_entry_doc(collection, args["entry"], "write")
+		doc.set_values(values)
 		doc.save()
 	else:
 		values.setdefault("slug", slugify(values.get("title") or ""))
-		doc = frappe.get_doc({"doctype": collection.name, **values}).insert()
+		doc = new_entry(collection, values)
 	return as_json(
 		{
 			"name": doc.name,
@@ -77,10 +79,14 @@ def save_entry(ctx, args: dict) -> str:
 
 def request_delete_entries(ctx, args: dict) -> str | None:
 	collection = registry.get_collection(args.get("collection"))
-	entries = [name for name in args.get("entries") or [] if frappe.db.exists(collection.name, name)]
+	doctype = collection.entry_doctype
+	# an owned collection's entries share one table, so a name must also be of this collection
+	filters = {} if collection.is_mapped else {"collection": collection.name}
+	names = args.get("entries") or []
+	entries = [name for name in names if frappe.db.exists(doctype, {"name": name, **filters})]
 	if not entries:
 		return "DECLINED: none of those entries exist."
-	if not frappe.has_permission(collection.name, "delete"):
+	if not frappe.has_permission(doctype, "delete"):
 		return pending.not_permitted(f"delete {collection.label} entries")
 	summary = f"Delete {len(entries)} {collection.label} {'entry' if len(entries) == 1 else 'entries'}?"
 	pending.request_confirmation(

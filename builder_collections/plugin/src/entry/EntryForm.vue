@@ -5,13 +5,20 @@
 			{ label: collection.label, path: [collection.name] },
 			{ label: isNew ? 'New Entry' : doc.title || entry },
 		]"
-		:navigate="navigate">
+		:navigate="navigate"
+	>
 		<Dropdown v-if="actions.length" :options="actions" align="end">
 			<template #trigger>
 				<Button label="Actions" :icon-right="lucideIcon('lucide-chevrons-up-down')" />
 			</template>
 		</Dropdown>
-		<Button variant="solid" label="Save" :loading="isSaving" :disabled="isLoading" @click="save" />
+		<Button
+			variant="solid"
+			label="Save"
+			:loading="isSaving"
+			:disabled="isLoading"
+			@click="save"
+		/>
 	</CollectionsHeader>
 
 	<div v-if="isLoading" class="flex flex-1 items-center justify-center">
@@ -21,13 +28,15 @@
 		<div
 			class="relative min-w-0"
 			:class="showsPreview ? 'shrink-0 border-r border-outline-gray-1' : 'flex-1'"
-			:style="showsPreview ? { width: `${formWidth}px` } : {}">
+			:style="showsPreview ? { width: `${formWidth}px` } : {}"
+		>
 			<!-- as Builder's panel resizer -->
 			<div
 				v-if="showsPreview"
 				class="absolute right-0 top-0 z-10 h-full w-1 hover:cursor-ew-resize"
 				:class="{ 'bg-surface-gray-3': isResizing }"
-				@pointerdown.prevent="startResize" />
+				@pointerdown.prevent="startResize"
+			/>
 			<div class="no-scrollbar h-full overflow-y-auto">
 				<div class="mx-auto flex w-full max-w-2xl flex-col gap-5 px-5 pb-24 pt-8">
 					<h1 class="truncate text-xl-semibold text-ink-gray-9">
@@ -38,7 +47,8 @@
 						:key="field.fieldname"
 						:field="field"
 						:modelValue="doc[field.fieldname]"
-						@update:modelValue="(value) => setValue(field.fieldname, value)" />
+						@update:modelValue="(value) => setValue(field.fieldname, value)"
+					/>
 				</div>
 			</div>
 		</div>
@@ -48,7 +58,7 @@
 
 <script setup lang="ts">
 import { confirm } from "builder/internal/utils/helpers";
-import { Button, call, Dropdown, LoadingIndicator, toast } from "frappe-ui";
+import { Button, Dropdown, LoadingIndicator, toast } from "frappe-ui";
 import { lucideIcon } from "builder";
 import { computed, ref, watch } from "vue";
 import CollectionsHeader from "../CollectionsHeader.vue";
@@ -58,6 +68,7 @@ import { useSaveShortcut } from "../saveShortcut";
 import EntryPagePreview from "./EntryPagePreview.vue";
 import { showError } from "../errors";
 import FieldInput from "../fields/FieldInput.vue";
+import { callEntriesMethod } from "../resources";
 
 /** `entry` is an entry's name, or "new". */
 const props = defineProps<{ collection: Collection; entry: string; navigate: Navigate }>();
@@ -78,11 +89,15 @@ const PREVIEW_KEY = "builder_collections:entryPreview";
 // off until the user turns it on
 const isPreviewShown = ref(localStorage.getItem(PREVIEW_KEY) === "shown");
 watch(isPreviewShown, (shown) => localStorage.setItem(PREVIEW_KEY, shown ? "shown" : "hidden"));
-const showsPreview = computed(() => isPreviewShown.value && Boolean(props.collection.template_page));
+const showsPreview = computed(
+	() => isPreviewShown.value && Boolean(props.collection.template_page)
+);
 
 // a new entry has no page data yet
 const getTemplatePageHref = useTemplatePageHref();
-const editHref = computed(() => (isNew ? null : getTemplatePageHref(props.collection, saved.value?.slug)));
+const editHref = computed(() =>
+	isNew ? null : getTemplatePageHref(props.collection, saved.value?.slug)
+);
 
 // the form keeps room for its inputs, and the preview for a phone
 const MIN_WIDTH = 360;
@@ -97,7 +112,10 @@ const startResize = (event: PointerEvent) => {
 	const [startX, startWidth] = [event.clientX, formWidth.value];
 	const maxWidth = (split.value?.clientWidth ?? 0) - MIN_WIDTH;
 	const move = (moved: PointerEvent) =>
-		(formWidth.value = Math.max(MIN_WIDTH, Math.min(maxWidth, startWidth + moved.clientX - startX)));
+		(formWidth.value = Math.max(
+			MIN_WIDTH,
+			Math.min(maxWidth, startWidth + moved.clientX - startX)
+		));
 	const stop = () => {
 		isResizing.value = false;
 		handle.removeEventListener("pointermove", move);
@@ -113,7 +131,8 @@ const save = async () => {
 	try {
 		const result = await saveDraft();
 		toast.success("Saved.");
-		if (isNew) props.navigate([props.collection.name, "entries", result.name], { replace: true });
+		if (isNew)
+			props.navigate([props.collection.name, "entries", result.name], { replace: true });
 	} catch (error) {
 		showError(error);
 	}
@@ -122,9 +141,13 @@ const save = async () => {
 useSaveShortcut(save, () => !isLoading.value && !isSaving.value);
 
 const remove = async () => {
-	if (!(await confirm(`Delete ${doc.value.title || props.entry}? This cannot be undone.`))) return;
+	if (!(await confirm(`Delete ${doc.value.title || props.entry}? This cannot be undone.`)))
+		return;
 	try {
-		await call("frappe.client.delete", { doctype: props.collection.name, name: props.entry });
+		await callEntriesMethod("delete_entries", {
+			collection: props.collection.name,
+			names: [props.entry],
+		});
 		props.navigate([props.collection.name]);
 	} catch (error) {
 		showError(error);
@@ -147,7 +170,12 @@ const actions = computed(() =>
 			icon: lucideIcon("lucide-layout-template"),
 			onClick: openEditor,
 		},
-		!isNew && { label: "Delete", icon: lucideIcon("lucide-trash-2"), theme: "red", onClick: remove },
-	].filter(Boolean),
+		!isNew && {
+			label: "Delete",
+			icon: lucideIcon("lucide-trash-2"),
+			theme: "red",
+			onClick: remove,
+		},
+	].filter(Boolean)
 );
 </script>

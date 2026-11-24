@@ -75,7 +75,7 @@ def get_tools() -> list[Tool]:
 		tool(
 			"collections_create",
 			"server",
-			"Create a collection. It makes the entries' DocType and a template page at its url.",
+			"Create a collection. It makes its fields and a template page at its url.",
 			collection_tools.create_collection,
 			{
 				"label": {"type": "string", "description": "Plural, such as 'Blog Posts'."},

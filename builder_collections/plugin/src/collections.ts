@@ -88,6 +88,10 @@ export const loadCollections = () => collectionsResource.reload();
 
 export const isMapped = (collection: Collection) => collection.doctype === "Builder Mapped Collection";
 
+/** The DocType whose room hears an entry's save or delete. Every owned collection keeps its entries in one. */
+export const getEntryDoctype = (collection: Collection) =>
+	isMapped(collection) ? collection.name : "Builder Collection Entry";
+
 /** `Café Menu!` becomes `cafe-menu`, as the server's `slugify` makes it. */
 export const slugify = (text: string) =>
 	text

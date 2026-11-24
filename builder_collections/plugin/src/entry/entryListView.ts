@@ -1,7 +1,8 @@
 import { useListView } from "@framework/ui/ListView";
 import { call } from "frappe-ui";
 import { ref, watch, type Ref } from "vue";
-import type { Field } from "../collections";
+import { isMapped, type Collection, type Field } from "../collections";
+import { callEntriesMethod, seedEntryMeta } from "../resources";
 
 /** The app's key in Frappe's list settings of a DocType. Desk keeps its own keys there. */
 const SETTINGS_KEY = "builder_collections";
@@ -9,9 +10,12 @@ const SETTINGS_KEY = "builder_collections";
 /**
  * Frappe's list view of a collection, with the columns and sort the user last chose. They are kept
  * per user in Frappe's list settings, as Desk keeps its own. Filters are not kept, so a list never
- * opens on old filters that hide entries.
+ * opens on old filters that hide entries. An owned collection has no DocType, so the app gives the
+ * list view its fields first.
  */
-export const useEntryListView = (doctype: string) => {
+export const useEntryListView = (collection: Collection) => {
+	const doctype = collection.name;
+	if (!isMapped(collection)) seedEntryMeta(doctype);
 	const view = useListView(doctype);
 	view.sort.by.value = [{ fieldname: "modified", direction: "desc" }];
 	let timer: ReturnType<typeof setTimeout> | undefined;
@@ -40,15 +44,10 @@ export const useReferenceTitles = (references: Ref<Field[]>, rows: Ref<Record<st
 		const found = await Promise.all(
 			references.value.map(async (field) => {
 				const names = [...new Set(current.map((row) => row[field.fieldname]).filter(Boolean))];
-				const entries: { name: string; title: string }[] = names.length
-					? await call("frappe.client.get_list", {
-							doctype: field.links_to,
-							filters: [["name", "in", names]],
-							fields: ["name", "title"],
-							limit_page_length: names.length,
-						})
-					: [];
-				return [field.fieldname, Object.fromEntries(entries.map((entry) => [entry.name, entry.title]))];
+				const titles: Record<string, string> = names.length
+					? await callEntriesMethod("get_entry_titles", { collection: field.links_to, names })
+					: {};
+				return [field.fieldname, titles];
 			}),
 		);
 		titles.value = Object.fromEntries(found);

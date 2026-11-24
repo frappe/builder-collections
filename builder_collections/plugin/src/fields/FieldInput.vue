@@ -6,20 +6,23 @@
 			:modelValue="pickedNames"
 			placeholder="Pick entries"
 			:disabled="disabled"
-			@update:modelValue="pickNames" />
+			@update:modelValue="pickNames"
+		/>
 	</div>
 	<RichTextInput
 		v-else-if="field.fieldtype === 'Text Editor'"
 		:label="label"
 		:modelValue="modelValue"
 		:disabled="disabled"
-		@update:modelValue="(value: string) => emit('update:modelValue', value)" />
+		@update:modelValue="(value: string) => emit('update:modelValue', value)"
+	/>
 	<ImageInput
 		v-else-if="field.fieldtype === 'Attach Image'"
 		:label="label"
 		:modelValue="modelValue"
 		:disabled="disabled"
-		@update:modelValue="(value: string) => emit('update:modelValue', value)" />
+		@update:modelValue="(value: string) => emit('update:modelValue', value)"
+	/>
 	<Combobox
 		v-else-if="field.fieldtype === 'Link'"
 		class="w-full"
@@ -28,20 +31,22 @@
 		:modelValue="modelValue || null"
 		placeholder="Pick an entry"
 		:disabled="disabled"
-		@update:modelValue="(value: string | null) => emit('update:modelValue', value ?? '')" />
+		@update:modelValue="(value: string | null) => emit('update:modelValue', value ?? '')"
+	/>
 	<FormControl
 		v-else
 		:type="inputType"
 		:label="label"
 		:modelValue="modelValue"
 		:disabled="disabled"
-		@update:modelValue="(value: unknown) => emit('update:modelValue', value)" />
+		@update:modelValue="(value: unknown) => emit('update:modelValue', value)"
+	/>
 </template>
 
 <script setup lang="ts">
 import { Combobox, FormControl, MultiSelect } from "frappe-ui";
 import { computed } from "vue";
-import { collections, isMapped, type Field } from "../collections";
+import type { Field } from "../collections";
 import { getReferencesResource } from "../resources";
 import ImageInput from "./ImageInput.vue";
 import RichTextInput from "./RichTextInput.vue";
@@ -59,22 +64,18 @@ const INPUT_TYPES: Record<string, string> = {
 const label = computed(() => (props.field.reqd ? `${props.field.label} *` : props.field.label));
 const inputType = computed(() => INPUT_TYPES[props.field.fieldtype] ?? "text");
 
-/** A multi-reference is a list of child rows, each with one `entry`. */
-const pickedNames = computed(() => (props.modelValue ?? []).map((row: { entry: string }) => row.entry));
-const pickNames = (names: string[]) =>
-	emit(
-		"update:modelValue",
-		names.map((entry) => ({ entry })),
-	);
+/** A multi-reference is a list of entry names. */
+const pickedNames = computed<string[]>(() => props.modelValue ?? []);
+const pickNames = (names: string[]) => emit("update:modelValue", names);
 
 /** The entries a reference can pick, from a cached resource, so a revisit lists them at once. */
-const referencesResource = (() => {
-	const linksTo = props.field.links_to;
-	if (!linksTo) return null;
-	const target = collections.value.find((row) => row.name === linksTo);
-	return getReferencesResource(linksTo, Boolean(target && !isMapped(target)));
-})();
+const referencesResource = props.field.links_to
+	? getReferencesResource(props.field.links_to)
+	: null;
 const references = computed(() =>
-	(referencesResource?.data ?? []).map((row) => ({ label: row.title || row.name, value: row.name })),
+	(referencesResource?.data ?? []).map((row) => ({
+		label: row.title || row.name,
+		value: row.name,
+	}))
 );
 </script>

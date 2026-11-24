@@ -1,7 +1,6 @@
-import { call } from "frappe-ui";
 import { computed, ref, toRaw, watch } from "vue";
-import { slugify, type Collection, type Field } from "../collections";
-import { getEntryResource, getFieldsResource, onListUpdate } from "../resources";
+import { getEntryDoctype, slugify, type Collection, type Field } from "../collections";
+import { callEntriesMethod, getEntryResource, getFieldsResource, onListUpdate } from "../resources";
 
 /** An entry being edited: its fields, a copy to change, and its save. `entry` is a name, or "new". */
 export const useEntryDraft = (collection: Collection, entry: string) => {
@@ -19,7 +18,7 @@ export const useEntryDraft = (collection: Collection, entry: string) => {
 
 	// a change from elsewhere replaces the form only until the first edit, as the watch below does
 	onListUpdate(
-		() => [collection.name],
+		() => [getEntryDoctype(collection)],
 		(names) => names.includes(entry) && entryResource?.reload(),
 	);
 	watch(
@@ -43,9 +42,9 @@ export const useEntryDraft = (collection: Collection, entry: string) => {
 	const save = async () => {
 		isSaving.value = true;
 		try {
-			const document = { ...doc.value, doctype: collection.name };
-			const result: Record<string, any> = await call(isNew ? "frappe.client.insert" : "frappe.client.save", {
-				doc: document,
+			const result: Record<string, any> = await callEntriesMethod("save_entry", {
+				collection: collection.name,
+				entry: doc.value,
 			});
 			doc.value = structuredClone(toRaw(result));
 			saved.value = result;

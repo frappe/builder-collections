@@ -1,0 +1,327 @@
+{
+ "rows": 239800,
+ "cell (two policies, as today) | (collection, published, modified) | site500": {
+  "slug lookup": {
+   "ms": 7.846,
+   "tenant_in_index_cond": false,
+   "rows_removed_by_filter": 999
+  },
+  "published list": {
+   "ms": 2.055,
+   "tenant_in_index_cond": false,
+   "rows_removed_by_filter": 19570
+  },
+  "filter jsonb key": {
+   "ms": 15.24,
+   "tenant_in_index_cond": false,
+   "rows_removed_by_filter": 239796
+  },
+  "filter json key": {
+   "ms": 14.966,
+   "tenant_in_index_cond": false,
+   "rows_removed_by_filter": 239796
+  },
+  "draft references": {
+   "ms": 136.566,
+   "tenant_in_index_cond": false,
+   "rows_removed_by_filter": 10
+  }
+ },
+ "cell (two policies, as today) | (collection, published, modified) | site1": {
+  "slug lookup": {
+   "ms": 8.567,
+   "tenant_in_index_cond": false,
+   "rows_removed_by_filter": 999
+  },
+  "published list": {
+   "ms": 3.718,
+   "tenant_in_index_cond": false,
+   "rows_removed_by_filter": 19851
+  },
+  "filter jsonb key": {
+   "ms": 15.878,
+   "tenant_in_index_cond": false,
+   "rows_removed_by_filter": 239400
+  },
+  "filter json key": {
+   "ms": 21.346,
+   "tenant_in_index_cond": false,
+   "rows_removed_by_filter": 239400
+  },
+  "draft references": {
+   "ms": 202.685,
+   "tenant_in_index_cond": false,
+   "rows_removed_by_filter": 10
+  }
+ },
+ "cell (two policies, as today) | (tenant, collection, published, modified) | site500": {
+  "slug lookup": {
+   "ms": 13.324,
+   "tenant_in_index_cond": false,
+   "rows_removed_by_filter": 999
+  },
+  "published list": {
+   "ms": 17.609,
+   "tenant_in_index_cond": false,
+   "rows_removed_by_filter": 239650
+  },
+  "filter jsonb key": {
+   "ms": 22.342,
+   "tenant_in_index_cond": false,
+   "rows_removed_by_filter": 239796
+  },
+  "filter json key": {
+   "ms": 21.533,
+   "tenant_in_index_cond": false,
+   "rows_removed_by_filter": 239796
+  },
+  "draft references": {
+   "ms": 204.544,
+   "tenant_in_index_cond": false,
+   "rows_removed_by_filter": 10
+  }
+ },
+ "cell (two policies, as today) | (tenant, collection, published, modified) | site1": {
+  "slug lookup": {
+   "ms": 9.059,
+   "tenant_in_index_cond": false,
+   "rows_removed_by_filter": 999
+  },
+  "published list": {
+   "ms": 18.765,
+   "tenant_in_index_cond": false,
+   "rows_removed_by_filter": 224800
+  },
+  "filter jsonb key": {
+   "ms": 22.831,
+   "tenant_in_index_cond": false,
+   "rows_removed_by_filter": 239400
+  },
+  "filter json key": {
+   "ms": 23.003,
+   "tenant_in_index_cond": false,
+   "rows_removed_by_filter": 239400
+  },
+  "draft references": {
+   "ms": 201.662,
+   "tenant_in_index_cond": false,
+   "rows_removed_by_filter": 10
+  }
+ },
+ "cell tenant_isolation only | (collection, published, modified) | site500": {
+  "slug lookup": {
+   "ms": 0.066,
+   "tenant_in_index_cond": true,
+   "rows_removed_by_filter": 0
+  },
+  "published list": {
+   "ms": 0.15,
+   "tenant_in_index_cond": true,
+   "rows_removed_by_filter": 50
+  },
+  "filter jsonb key": {
+   "ms": 0.103,
+   "tenant_in_index_cond": true,
+   "rows_removed_by_filter": 196
+  },
+  "filter json key": {
+   "ms": 0.153,
+   "tenant_in_index_cond": true,
+   "rows_removed_by_filter": 196
+  },
+  "draft references": {
+   "ms": 0.143,
+   "tenant_in_index_cond": true,
+   "rows_removed_by_filter": 10
+  }
+ },
+ "cell tenant_isolation only | (collection, published, modified) | site1": {
+  "slug lookup": {
+   "ms": 0.078,
+   "tenant_in_index_cond": true,
+   "rows_removed_by_filter": 0
+  },
+  "published list": {
+   "ms": 4.215,
+   "tenant_in_index_cond": true,
+   "rows_removed_by_filter": 5000
+  },
+  "filter jsonb key": {
+   "ms": 1.699,
+   "tenant_in_index_cond": true,
+   "rows_removed_by_filter": 19600
+  },
+  "filter json key": {
+   "ms": 8.182,
+   "tenant_in_index_cond": true,
+   "rows_removed_by_filter": 19600
+  },
+  "draft references": {
+   "ms": 0.124,
+   "tenant_in_index_cond": true,
+   "rows_removed_by_filter": 10
+  }
+ },
+ "cell tenant_isolation only | (tenant, collection, published, modified) | site500": {
+  "slug lookup": {
+   "ms": 0.072,
+   "tenant_in_index_cond": true,
+   "rows_removed_by_filter": 0
+  },
+  "published list": {
+   "ms": 0.104,
+   "tenant_in_index_cond": true,
+   "rows_removed_by_filter": 0
+  },
+  "filter jsonb key": {
+   "ms": 0.099,
+   "tenant_in_index_cond": true,
+   "rows_removed_by_filter": 146
+  },
+  "filter json key": {
+   "ms": 0.141,
+   "tenant_in_index_cond": true,
+   "rows_removed_by_filter": 146
+  },
+  "draft references": {
+   "ms": 0.133,
+   "tenant_in_index_cond": true,
+   "rows_removed_by_filter": 10
+  }
+ },
+ "cell tenant_isolation only | (tenant, collection, published, modified) | site1": {
+  "slug lookup": {
+   "ms": 0.067,
+   "tenant_in_index_cond": true,
+   "rows_removed_by_filter": 0
+  },
+  "published list": {
+   "ms": 0.103,
+   "tenant_in_index_cond": true,
+   "rows_removed_by_filter": 0
+  },
+  "filter jsonb key": {
+   "ms": 0.174,
+   "tenant_in_index_cond": true,
+   "rows_removed_by_filter": 698
+  },
+  "filter json key": {
+   "ms": 0.253,
+   "tenant_in_index_cond": true,
+   "rows_removed_by_filter": 698
+  },
+  "draft references": {
+   "ms": 0.113,
+   "tenant_in_index_cond": true,
+   "rows_removed_by_filter": 10
+  }
+ },
+ "one policy, no cast | (collection, published, modified) | site500": {
+  "slug lookup": {
+   "ms": 0.066,
+   "tenant_in_index_cond": true,
+   "rows_removed_by_filter": 0
+  },
+  "published list": {
+   "ms": 0.15,
+   "tenant_in_index_cond": true,
+   "rows_removed_by_filter": 50
+  },
+  "filter jsonb key": {
+   "ms": 0.1,
+   "tenant_in_index_cond": true,
+   "rows_removed_by_filter": 196
+  },
+  "filter json key": {
+   "ms": 0.149,
+   "tenant_in_index_cond": true,
+   "rows_removed_by_filter": 196
+  },
+  "draft references": {
+   "ms": 0.131,
+   "tenant_in_index_cond": true,
+   "rows_removed_by_filter": 10
+  }
+ },
+ "one policy, no cast | (collection, published, modified) | site1": {
+  "slug lookup": {
+   "ms": 0.066,
+   "tenant_in_index_cond": true,
+   "rows_removed_by_filter": 0
+  },
+  "published list": {
+   "ms": 2.624,
+   "tenant_in_index_cond": false,
+   "rows_removed_by_filter": 19851
+  },
+  "filter jsonb key": {
+   "ms": 46.437,
+   "tenant_in_index_cond": false,
+   "rows_removed_by_filter": 150548
+  },
+  "filter json key": {
+   "ms": 39.98,
+   "tenant_in_index_cond": false,
+   "rows_removed_by_filter": 150548
+  },
+  "draft references": {
+   "ms": 0.134,
+   "tenant_in_index_cond": true,
+   "rows_removed_by_filter": 10
+  }
+ },
+ "one policy, no cast | (tenant, collection, published, modified) | site500": {
+  "slug lookup": {
+   "ms": 0.075,
+   "tenant_in_index_cond": true,
+   "rows_removed_by_filter": 0
+  },
+  "published list": {
+   "ms": 0.12,
+   "tenant_in_index_cond": true,
+   "rows_removed_by_filter": 0
+  },
+  "filter jsonb key": {
+   "ms": 0.098,
+   "tenant_in_index_cond": true,
+   "rows_removed_by_filter": 146
+  },
+  "filter json key": {
+   "ms": 0.147,
+   "tenant_in_index_cond": true,
+   "rows_removed_by_filter": 146
+  },
+  "draft references": {
+   "ms": 0.133,
+   "tenant_in_index_cond": true,
+   "rows_removed_by_filter": 10
+  }
+ },
+ "one policy, no cast | (tenant, collection, published, modified) | site1": {
+  "slug lookup": {
+   "ms": 0.069,
+   "tenant_in_index_cond": true,
+   "rows_removed_by_filter": 0
+  },
+  "published list": {
+   "ms": 0.104,
+   "tenant_in_index_cond": true,
+   "rows_removed_by_filter": 0
+  },
+  "filter jsonb key": {
+   "ms": 0.182,
+   "tenant_in_index_cond": true,
+   "rows_removed_by_filter": 698
+  },
+  "filter json key": {
+   "ms": 0.407,
+   "tenant_in_index_cond": true,
+   "rows_removed_by_filter": 698
+  },
+  "draft references": {
+   "ms": 0.127,
+   "tenant_in_index_cond": true,
+   "rows_removed_by_filter": 10
+  }
+ }
+}

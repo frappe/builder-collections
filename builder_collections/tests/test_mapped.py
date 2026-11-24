@@ -3,6 +3,7 @@
 
 import frappe
 
+from builder_collections import entries_api
 from builder_collections.builder_collections.doctype.builder_mapped_collection.builder_mapped_collection import (
 	BuilderMappedCollection,
 )
@@ -44,6 +45,16 @@ class TestMappedCollection(CollectionsTestCase):
 		self.assertEqual(query_page_entries(self.collection.schema, filters={"slug": self.hidden.name}), [])
 		with self.assertRaises(frappe.ValidationError):
 			query_page_entries(self.collection.schema, fields=["status"])
+
+	def test_the_entries_list_reads_the_doctype_through_frappe(self):
+		rows = entries_api.get_entries(
+			"ToDo", fields=["name", "description"], filters={"name": self.live.name}
+		)
+
+		self.assertEqual(rows, [{"name": self.live.name, "description": "Live"}])
+		self.assertEqual(entries_api.get_entry_count("ToDo", {"name": self.live.name}), 1)
+		with self.assertRaises(frappe.ValidationError):
+			entries_api.get_entry_meta("ToDo")
 
 	def test_fields_change_in_desk_only(self):
 		with self.assertRaises(frappe.ValidationError):

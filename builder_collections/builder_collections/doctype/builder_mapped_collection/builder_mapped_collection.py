@@ -54,6 +54,10 @@ class BuilderMappedCollection(CollectionBase):
 		return collection.insert(set_name=doctype)
 
 	@property
+	def entry_doctype(self) -> str:
+		return self.name
+
+	@property
 	def schema(self) -> MappedSchema:
 		fieldnames = [row.fieldname for row in self.mapped_fields]
 		return MappedSchema(self.name, fieldnames, self.slug_field, self.published_field)

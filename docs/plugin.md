@@ -66,7 +66,11 @@ It also imports Builder's `confirm` from `builder/internal/utils/helpers`. That 
 
 ### Entries list
 
-`entry/EntryList.vue` uses Frappe's list view from `@framework/ui`: `useListView`, `QuickFilter`, `Filter`, `SortBy`, `ColumnSettings`, `List` and `ListFooter`. The columns and quick filters come from the DocType, as on Desk.
+`entry/EntryList.vue` uses Frappe's list view from `@framework/ui`: `useListView`, `QuickFilter`, `Filter`, `SortBy`, `ColumnSettings`, `List` and `ListFooter`. The columns and quick filters come from the DocType's meta, as on Desk.
+
+- **Meta of an owned collection.** It has no DocType. The list view reads a DocType's meta through a frappe-ui resource cached under `["Meta", doctype]`, and a resource asked for again by its key is the same object. So `seedEntryMeta(collection)` makes that resource first, from `entries_api.get_entry_meta`, and the list view reads it. This depends on the cache key inside `@framework/ui` (`composables/useDoctypeMeta.ts`). If that key changes, the list loses its columns and filters.
+- **Rows.** `getEntriesResource` is a list resource whose `url` is `entries_api.get_entries`, for owned and mapped collections alike. The count is `entries_api.get_entry_count`.
+- **Reference filters.** A reference's Filter and quick filter search `Builder Collection Entry` through Frappe's `search_link`, by title. The search is not limited to the target collection, as `search_link` has no way to ask for that.
 
 - **Saved layout.** `entry/entryListView.ts` (`useEntryListView`) saves the sort, and the columns once the user changes them, in Frappe's user settings under the key `builder_collections`. Desk keeps its own keys there. Filters are not saved, so a list never opens on old filters that hide entries. Default columns are not saved, so fields added later still show.
 - **Status.** A select (Any status, Published, Draft) before the quick filters. Frappe shows a Check quick filter as a box, which cannot ask for drafts. The select writes `published equals Yes/No` into the same filter list, so the Filter count and Clear All cover it.
@@ -74,8 +78,8 @@ It also imports Builder's `confirm` from `builder/internal/utils/helpers`. That 
 - **References** show the target entry's title, not its name (`useReferenceTitles`, one `name in` query per reference column). A mapped target has no title, so it keeps the name.
 - **Images** show as small thumbnails.
 - **Loading.** A spinner in the empty slot until the first answer. No skeletons.
-- **Actions.** While rows are selected, the header shows an Actions menu in place of New Entry, as Desk does. Edit (`entry/BulkEdit.vue`, Frappe's `submit_cancel_or_update_docs`), Export (a CSV from `frappe.desk.reportview.export_query`) and Delete (`frappe.desk.reportview.delete_items`, after Builder's `confirm`). A multi-reference cannot be bulk edited.
-- **Import.** An empty collection links to Desk's Data Import, set to this DocType.
+- **Actions.** While rows are selected, the header shows an Actions menu in place of New Entry, as Desk does. Edit (`entry/BulkEdit.vue`), Export (a CSV) and Delete (after Builder's `confirm`). An owned collection uses `entries_api.update_entries`, `export_entries` and `delete_entries`. A mapped one uses Frappe's `submit_cancel_or_update_docs`, `export_query` and `delete_items`. A multi-reference cannot be bulk edited.
+- **Import.** An empty collection has an Import button. It opens a file picker for a CSV whose first row names the fields, by label or fieldname, as Export writes them. `entries_api.import_entries` saves each row on its own. A toast gives the count, and up to three refused rows with their row numbers.
 - A mapped collection's main button is "Open in Desk".
 
 ### Entry form
@@ -87,7 +91,7 @@ It also imports Builder's `confirm` from `builder/internal/utils/helpers`. That 
 | Text Editor | `fields/RichTextInput.vue`: frappe-ui's TipTap editor from `frappe-ui/editor`. Images upload |
 | Attach Image | `fields/ImageInput.vue`: Builder's image picker look. Drop or pick a file. Upload, Replace and Remove |
 | Link | A searchable `Combobox` of the target's entries |
-| Table MultiSelect | A `MultiSelect` of the target's entries |
+| Table MultiSelect | A `MultiSelect` of the target's entries. The value is a list of entry names |
 | Others | `FormControl` of the matching type |
 
 - Uploads use frappe-ui `upload()` as public files in `Home/Builder Uploads`, through Frappe's `upload_file`. So access roles without Builder Page write can upload.
@@ -136,26 +140,28 @@ It also imports Builder's `confirm` from `builder/internal/utils/helpers`. That 
 | --- | --- |
 | `collectionsResource` | `collections` |
 | `getFieldsResource(collection)` | `fields, <collection>` |
-| `getEntriesResource(collection)` | `entries, <collection>` (a list resource on the DocType) |
+| `getEntriesResource(collection)` | `entries, <collection>` (a list resource on `entries_api.get_entries`) |
 | `getCountResource`, `getEntryResource`, `getReferencesResource` | `count`, `entry`, `references` |
+| `seedEntryMeta(collection)` | `Meta, <collection>`, the key of Frappe's list view |
 | `getListEntriesResource(options)` | `list, <collection>, <limit>, <filters>` |
 | `accessResource`, `getMappableDoctypesResource`, `getDoctypeFieldsResource` | `access`, `mappable-doctypes`, `doctype-fields` |
 
 When a resource depends on a value, such as the open collection, get it with `useResourceFor(() => value, getSomeResource)`. It makes the resource in a watcher, because making one inside a computed changes what the computed reads.
 
-`callMethod(method, params)` calls an API method of the app for a write or a one-off read. All its requests go through `resources.ts`.
+`callMethod(method, params)` calls a method of `api.py`, and `callEntriesMethod(method, params)` one of `entries_api.py`, for a write or a one-off read. All requests go through `resources.ts`.
 
 ### Live updates
 
 `onListUpdate(doctypes, callback)` calls back with the names of changed records while the calling component is mounted. Frappe sends `list_update` to each DocType's room after a save or a delete, so every change counts: from Bob, from Desk, or from another tab. A burst, such as an import, comes as one call after 300 ms.
 
 - It joins the rooms with `realtime.emit("doctype_subscribe", doctype)` on Builder's socket. It does not use the editor's own subscribe helper, which drops a second room asked for within a second. The rooms stay joined, because leaving one could stop another view on the same DocType.
-- `useCollectionUpdates()` (in `CollectionsView.vue`) reloads the collections, and the fields of each changed collection that a view has loaded. A field change saves only the DocType, so `update_fields` calls `notify_update()` on the collection row.
+- `useCollectionUpdates()` (in `CollectionsView.vue`) reloads the collections, and the fields and list meta of each changed collection that a view has loaded.
+- Every owned collection's entries share one room, `Builder Collection Entry`, so an entries list reloads on a change to any owned entry. `getEntryDoctype(collection)` gives the room.
 
 | Listener | Reloads on |
 | --- | --- |
 | `CollectionsView.vue` | `Builder Collection`, `Builder Mapped Collection` |
-| `entry/EntryList.vue` | The collection's DocType |
+| `entry/EntryList.vue` | `Builder Collection Entry`, or a mapped collection's DocType |
 | `entry/entryDraft.ts` | The open entry, until the first edit |
 | `entry/EntryPagePreview.vue` | The template page (`Builder Page`), and any `Builder Component` |
 

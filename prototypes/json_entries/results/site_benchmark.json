@@ -1,0 +1,74 @@
+{
+ "collections": 10,
+ "entries_per_collection": 5000,
+ "runs": 50,
+ "owned_doctypes": {
+  "relations_per_collection": 6.7272727272727275,
+  "create_collection_ms_median": 146.65,
+  "add_field_ms": 139.6,
+  "remove_field_ms": 114.8,
+  "delete_collection_ms_median": 74.19999999999999,
+  "reads": {
+   "slug_lookup_ms": 0.99,
+   "published_list_ms": 1.453,
+   "filter_on_field_ms": 1.15,
+   "list_and_draft_tags_ms": 1.868
+  }
+ },
+ "json_entries_json": {
+  "install_once_ms": 59.9,
+  "relations_for_the_entry_table": 5,
+  "relations_per_collection": 0.0,
+  "create_collection_ms_median": 1.05,
+  "remove_field_from_5000_entries_ms": 8941.8,
+  "rows_in_table": 50200,
+  "reads": {
+   "slug_lookup_ms": 0.246,
+   "published_list_ms": 0.182,
+   "filter_on_field_ms": 0.615,
+   "list_and_draft_tags_ms": 5.681
+  },
+  "plan_filter_on_field": [
+   "Limit (actual time=0.130..1.192 rows=20 loops=1)",
+   "  Buffers: shared hit=85",
+   "  InitPlan 1",
+   "    ->  Result (actual time=0.068..0.068 rows=1 loops=1)",
+   "          Buffers: shared hit=2",
+   "  ->  Index Scan Backward using \"tabPROTO Entry Json_collection_published_modified_index\" on \"tabPROTO Entry Json\" (actual time=0.130..1.190 rows=20 loops=1)",
+   "        Index Cond: (((collection)::text = 'Posts 0'::text) AND (published = '1'::smallint))",
+   "        Filter: (((tenant)::text = ((InitPlan 1).col1)::text) AND ((data ->> 'category'::text) = 'c7'::text))",
+   "        Rows Removed by Filter: 813",
+   "        Buffers: shared hit=85",
+   "Planning Time: 0.138 ms",
+   "Execution Time: 1.212 ms"
+  ]
+ },
+ "json_entries_jsonb": {
+  "install_once_ms": 55.2,
+  "relations_for_the_entry_table": 5,
+  "relations_per_collection": 0.0,
+  "create_collection_ms_median": 0.8,
+  "remove_field_from_5000_entries_ms": 60.2,
+  "rows_in_table": 50200,
+  "reads": {
+   "slug_lookup_ms": 0.251,
+   "published_list_ms": 0.193,
+   "filter_on_field_ms": 0.294,
+   "list_and_draft_tags_ms": 5.678
+  },
+  "plan_filter_on_field": [
+   "Limit (actual time=0.021..0.137 rows=20 loops=1)",
+   "  Buffers: shared hit=90",
+   "  InitPlan 1",
+   "    ->  Result (actual time=0.013..0.013 rows=1 loops=1)",
+   "          Buffers: shared hit=2",
+   "  ->  Index Scan Backward using \"tabPROTO Entry Jsonb_collection_published_modified_index\" on \"tabPROTO Entry Jsonb\" (actual time=0.021..0.136 rows=20 loops=1)",
+   "        Index Cond: (((collection)::text = 'Posts 0'::text) AND (published = '1'::smallint))",
+   "        Filter: (((tenant)::text = ((InitPlan 1).col1)::text) AND ((data ->> 'category'::text) = 'c7'::text))",
+   "        Rows Removed by Filter: 813",
+   "        Buffers: shared hit=90",
+   "Planning Time: 0.027 ms",
+   "Execution Time: 0.141 ms"
+  ]
+ }
+}

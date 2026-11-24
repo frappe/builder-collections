@@ -19,6 +19,7 @@ def apply_delete_collection(payload: dict) -> str:
 
 
 def apply_delete_entries(payload: dict) -> str:
+	doctype = registry.get_collection(payload["collection"]).entry_doctype
 	for entry in payload["entries"]:
-		frappe.delete_doc(payload["collection"], entry)
+		frappe.delete_doc(doctype, entry)
 	return f"Deleted {len(payload['entries'])} entries."

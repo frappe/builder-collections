@@ -8,9 +8,10 @@ Each decision was made after discussion. Raise a change with the maintainer befo
 | --- | --- | --- |
 | Page data | Builder's `builder_page_data` hook. Bindings read `builder_collections.entry.<field>` | Generated page scripts. They went stale and broke on `in_preview` |
 | DocTypes | Two, `Builder Collection` and `Builder Mapped Collection`, sharing `CollectionBase` | One merged DocType with `mapped_doctype`. Tried, then reverted |
+| Owned entries | One table, `Builder Collection Entry`, with the collection's fields in a JSON `data` column. Fields are `Builder Collection Field` rows of the collection (2026-11-19, [json-entries.md](json-entries.md)) | A custom DocType for each collection, with a child DocType for each multi-reference. Each one cost tables, DDL in a web request, and a patch for every standard-field change |
 | Template page | The collection makes it (`<url>/:slug`, unpublished, empty), keeps `url`, and is the only writer of its route. It goes with the collection | A page that becomes a template when a block is dropped on it. The page owning the URL |
 | Mapping | Read-only. Chosen fields, a unique slug field, and an existing or added (`collection_published`) published field. Edits happen in Desk. Managers only | Creating and editing mapped records from the app |
-| Entries in the dashboard | Frappe's own methods and resources, with the user's permissions | An entry API (`query_entries`, `get_entry`, `save_entry`, `delete_entry`). Removed |
+| Entries in the dashboard | `entries_api.py`, with the user's permissions. Mapped collections still use Frappe's own methods for Bulk Edit, Export and Delete | Frappe's own methods only, used until owned entries moved to one table, where no DocType holds one collection's entries |
 | Page reads | One function, `query_page_entries(schema, ...)`: past permissions, collection fields only, published only unless `include_drafts`, draft references dropped | Wrapper classes (`EntryQuery`, `PageEntries`, `PageRead`). Tried, removed |
 | `to_frappe_query` | One function that reads top to bottom as one query | Six small functions. Tried, reverted |
 | References | Entry names only. A caller who needs details asks the target collection | Joins such as `tags.entry.title`. They skip the page rules |
@@ -32,7 +33,8 @@ Each decision was made after discussion. Raise a change with the maintainer befo
 | --- | --- | --- |
 | Flow | Webflow's CMS flow: a collection and its fields on one page. No dialogs, except Builder's `confirm` and the editor's Edit entry dialog | A separate panel view. Settings inside a field row. Popovers beside the row |
 | Collection editor | Desk's DocType form builder look: cards, a properties column, Fields and Settings tabs | +, duplicate and × buttons on each card |
-| Entries list | Frappe's `@framework/ui` list view, as Desk's | None recorded |
+| Entries list | Frappe's `@framework/ui` list view, as Desk's. An owned collection's meta comes from `get_entry_meta`, put in the cache key the list view reads | Our own copy of the list controls. A Frappe change to let a caller give the meta |
+| Import | A CSV file picker in the plugin, through `import_entries` | Desk's Data Import on `Builder Collection Entry`, which would ask for the fields as one JSON column |
 | Collections list | Our own copy of Desk's controls, because the list joins two DocTypes | Frappe's controls, which cannot read joined fields |
 | Saved list layout | Sort and customized columns, per user, in Frappe's user settings | Saved filters. Browser storage |
 | Loading | One spinner. No skeletons | Skeleton rows, used first |
@@ -40,7 +42,7 @@ Each decision was made after discussion. Raise a change with the maintainer befo
 | Images | Upload, drop or Remove. No address box | Typing an image URL. Exporting Builder's `ImageUploadInput`. Builder's `BackgroundHandler`, which edits the selected block's CSS |
 | Entry preview | The form's values before Save. Fill by default. Hidden until turned on | Saved values only |
 | Preview entry | An eye in the editor toolbar that sets the `slug` route variable, as Builder's URL Variables do | None recorded |
-| Live updates | Frappe's `list_update` per DocType room, in every view | A page reload after each change |
+| Live updates | Frappe's `list_update` per DocType room, in every view. Owned entries share the `Builder Collection Entry` room | A page reload after each change |
 
 ## Bob
 

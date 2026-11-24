@@ -9,7 +9,7 @@ export default {
 		dashboardItems.register({
 			name: "collections",
 			label: "Collections",
-			icon: lucideIcon("lucide-layers"),
+			icon: lucideIcon("lucide-layers-2"),
 			component: CollectionsView,
 		});
 

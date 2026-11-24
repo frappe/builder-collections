@@ -1,7 +1,6 @@
 """What every collection has, owned or mapped: a label, a URL, a template page, and entries.
 
-A collection is named by the DocType that holds its entries. Each kind gives its `schema`
-and makes it in `make_schema`, after the template page exists.
+Each kind gives its `schema` and makes it in `make_schema`, after the template page exists.
 """
 
 import frappe
@@ -58,8 +57,7 @@ class CollectionBase(Document):
 
 	def assert_name_free(self) -> None:
 		"""A name in both tables would make a lookup find two collections."""
-		others = [doctype for doctype in COLLECTION_DOCTYPES if doctype != self.doctype]
-		if any(frappe.db.exists(doctype, self.name) for doctype in others):
+		if any(frappe.db.exists(doctype, self.name) for doctype in COLLECTION_DOCTYPES):
 			frappe.throw(_("{0} is a collection already.").format(self.name))
 
 	def validate(self):
@@ -68,7 +66,7 @@ class CollectionBase(Document):
 			move_template_page(self.template_page, self.url)
 
 	def after_insert(self):
-		# the page goes first: making a DocType commits, and a refused page must leave nothing behind
+		# the page goes first: a mapped schema adds a Custom Field, which commits, and a refused page must leave nothing behind
 		self.db_set("template_page", make_template_page(self.label, self.url))
 		self.make_schema()
 

@@ -10,7 +10,7 @@ from builder.ai.agent import pending
 from builder.ai.agent.registry import build_default_registry
 
 from builder_collections.agent import actions, collection_tools, context, entry_tools
-from builder_collections.collections.registry import get_collection_doctype
+from builder_collections.collections.registry import ENTRY_DOCTYPE, get_collection_doctype
 from builder_collections.tests.fixtures import CollectionsTestCase, make_entry
 
 CTX = SimpleNamespace()
@@ -64,7 +64,7 @@ class TestAgent(CollectionsTestCase):
 		entry_tools.save_entry(
 			CTX, {"collection": self.collection.name, "entry": created["name"], "values": {"published": 1}}
 		)
-		self.assertEqual(frappe.db.get_value(self.collection.name, created["name"], "published"), 1)
+		self.assertEqual(frappe.db.get_value(ENTRY_DOCTYPE, created["name"], "published"), 1)
 
 	def test_saving_refuses_a_field_the_collection_does_not_have(self):
 		with self.assertRaises(frappe.ValidationError):
@@ -126,6 +126,7 @@ class TestAgent(CollectionsTestCase):
 		self.assertIn("Changed the fields", added)
 		self.assertIsNone(removed)
 		self.assertEqual(request.call_args.args[1], "collections_change_fields")
+		self.collection.reload()
 		self.assertIn("rating", [field["fieldname"] for field in self.collection.fields])
 
 	def test_deleting_entries_waits_for_the_user_then_deletes_them(self):
@@ -136,9 +137,9 @@ class TestAgent(CollectionsTestCase):
 			)
 
 		self.assertIsNone(collection_tools_result)
-		self.assertTrue(frappe.db.exists(self.collection.name, entry))
+		self.assertTrue(frappe.db.exists(ENTRY_DOCTYPE, entry))
 		actions.apply_delete_entries(request.call_args.args[3])
-		self.assertFalse(frappe.db.exists(self.collection.name, entry))
+		self.assertFalse(frappe.db.exists(ENTRY_DOCTYPE, entry))
 
 	def test_collections_actions_are_known_to_bob_as_approvable(self):
 		self.assertEqual(

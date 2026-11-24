@@ -43,7 +43,7 @@ A page read goes past the user's permissions, because most visitors are Guests. 
 - Without drafts, it adds `published = 1` last, so no caller filter can undo it.
 - Without drafts, it also drops references to draft entries. A post whose tags are `["a1", "c3"]`, where `c3` is a draft, gets `["a1"]`. A Guest never learns that a draft exists, not even its name.
 
-`collections/query.to_frappe_query(schema, ...)` checks the query and builds the `frappe.get_all` arguments. It reads top to bottom as one query, on purpose.
+`collections/query.to_frappe_query(schema, ...)` checks the query and builds the arguments for `schema.get_entries`: `frappe.get_all` for a mapped collection, `Builder Collection Entry` for an owned one. It reads top to bottom as one query, on purpose.
 
 | Part | Rule |
 | --- | --- |
@@ -52,7 +52,7 @@ A page read goes past the user's permissions, because most visitors are Guests. 
 | Sort | A field, then `asc` or `desc` |
 | Page length | 1 to 200 |
 
-Bob's `collections_list_entries` uses the same function with `published_only=False`, then `frappe.get_list`, which keeps the user's permissions.
+Bob's `collections_list_entries` uses the same function with `published_only=False`, then `schema.get_entries(query, ignore_permissions=False)`, which keeps the user's permissions.
 
 Known gap: a Builder user who cannot read a collection can still publish a page that lists it. The TODO in `query_page_entries` says to check this on publish.
 

@@ -27,8 +27,8 @@ nc -z 127.0.0.1 13006 && nc -z 127.0.0.1 11006
 bench --site builder.test run-tests --app builder_collections
 ```
 
-- 60 tests. Run them alone. A browser session that writes to the same site at the same time can deadlock them.
-- Making a collection runs DDL, which commits. The fixtures in `tests/fixtures.py` delete what each test made. A test that fails part way can leave `Collection Test …` collections behind.
+- 82 tests. Run them alone. A browser session that writes to the same site at the same time can deadlock them.
+- Setting the access roles commits. The fixtures in `tests/fixtures.py` delete what each test made. A test that fails part way can leave `Collection Test …` collections behind.
 - Builder's agent tests: `bench --site builder.test run-tests --app builder --module builder.ai.test_pending` (and `test_agent_context`, `test_session_api`, `test_page_changes`).
 
 ## Lint and format

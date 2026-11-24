@@ -4,28 +4,27 @@
 import frappe
 
 from builder_collections.collections.access import CollectionsAccess, get_access_roles, set_access_roles
+from builder_collections.collections.registry import ENTRY_DOCTYPE
 from builder_collections.tests.fixtures import EDITOR, EDITOR_ROLE, CollectionsTestCase, make_role
 
 
 class TestAccess(CollectionsTestCase):
-	def get_doctype_roles(self, doctype: str) -> list[str]:
-		return sorted(frappe.get_all("DocPerm", filters={"parent": doctype}, pluck="role"))
+	def get_entry_roles(self) -> list[str]:
+		return sorted(frappe.get_all("Custom DocPerm", filters={"parent": ENTRY_DOCTYPE}, pluck="role"))
 
-	def test_a_new_access_role_reaches_every_collection(self):
-		collection = self.make_collection()
+	def test_a_new_access_role_reaches_the_entries(self):
 		frappe.set_user("Administrator")
 
 		set_access_roles([*get_access_roles(), make_role("Collection Test Author")])
 
-		self.assertIn("Collection Test Author", self.get_doctype_roles(collection.name))
+		self.assertIn("Collection Test Author", self.get_entry_roles())
 
-	def test_a_removed_access_role_leaves_every_collection(self):
-		collection = self.make_collection()
+	def test_a_removed_access_role_leaves_the_entries(self):
 		frappe.set_user("Administrator")
 
 		set_access_roles([role for role in get_access_roles() if role != EDITOR_ROLE])
 
-		self.assertNotIn(EDITOR_ROLE, self.get_doctype_roles(collection.name))
+		self.assertNotIn(EDITOR_ROLE, self.get_entry_roles())
 
 	def test_only_a_manager_sets_roles_and_sees_them(self):
 		access = CollectionsAccess(EDITOR)

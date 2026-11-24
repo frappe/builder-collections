@@ -54,8 +54,8 @@ A proposal calls `pending.request_confirmation(ctx, kind, summary, payload)`. Bu
 - **Permissions first.** A tool checks the user's permission before it proposes. If the user cannot do it, the tool returns `pending.not_permitted(...)`, so Bob explains instead of showing a card whose Apply would fail.
 - **Refusals start with `DECLINED:`** and say why, such as a missing label or an unknown field type. Bob reads them and corrects the call.
 - **Mapped collections are read-only.** `collections_save_entry` and `collections_change_fields` refuse them, because their records and fields change in Desk.
-- **Collection words.** Entry tools use `title`, `slug` and `published`, whatever the DocType calls them. A multi-reference is a list of entry names, in and out (`to_doc_values` turns names into child rows).
-- **The user's permissions.** Entry reads use `frappe.get_list` and `frappe.get_doc`, not page reads. So Bob sees what the user sees, drafts included.
+- **Collection words.** Entry tools use `title`, `slug` and `published`, whatever the DocType calls them. A multi-reference is a list of entry names, in and out.
+- **The user's permissions.** Entry reads use `schema.get_entries(..., ignore_permissions=False)` and a permission check on the entry, not page reads. So Bob sees what the user sees, drafts included.
 - **New slugs.** A new entry's slug follows its title unless given, as in the dashboard.
 - **Limits.** `collections_list_entries` gives up to 100 entries.
 
@@ -81,7 +81,7 @@ Bob works on a page that is not on the user's canvas with Builder's `work_on_pag
 Every change Bob makes reaches open screens without a reload:
 
 - Collection and field changes send `list_update` for the collection row (see [plugin.md](plugin.md#live-updates)).
-- Entry saves and deletes send `list_update` for the entry's DocType, as every Frappe save does.
+- Entry saves and deletes send `list_update` for `Builder Collection Entry`, as every Frappe save does.
 - Page edits send `list_update` for the `Builder Page` through Builder's `notify_page_update`, so the entry preview renders again.
 
 ## Not built: what the user is looking at

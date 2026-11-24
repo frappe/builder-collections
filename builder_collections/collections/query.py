@@ -1,6 +1,7 @@
-"""Turns a page's query, in collection words, into arguments for `frappe.get_all` that touch the collection's fields only.
+"""Turns a page's query, in collection words, into a query that touches the collection's fields only.
 
-Callers say `title`, `slug`, and `published`, whatever the DocType calls them.
+Callers say `title`, `slug`, and `published`, whatever the DocType calls them. The schema runs it:
+a mapped one with `frappe.get_all`, an owned one on `Builder Collection Entry`.
 """
 
 import frappe
@@ -22,9 +23,11 @@ def to_frappe_query(
 	page_length: int = 20,
 	published_only: bool = True,
 ) -> dict:
-	"""Arguments for `frappe.get_all`. Refuses a field, operator, or sort the collection does not allow."""
+	"""Arguments for `schema.get_entries`. Refuses a field, operator, or sort the collection does not allow."""
 	references = get_multi_references(schema)
-	columns = {field.fieldname for field in schema.fields if field.fieldname not in references}
+	# a multi-reference holds a list, so a page can show it but not filter or sort by it
+	lists = {field.fieldname for field in schema.fields if field.fieldtype == "Table MultiSelect"}
+	columns = {field.fieldname for field in schema.fields} - lists
 	standard_columns = {
 		"name": "name",
 		"modified": "modified",
@@ -40,7 +43,7 @@ def to_frappe_query(
 			frappe.throw(_("{0} is not a field of this collection.").format(key))
 		return column
 
-	unknown = set(fields or ()) - columns - set(references) - set(STANDARD_KEYS)
+	unknown = set(fields or ()) - columns - lists - set(STANDARD_KEYS)
 	if unknown:
 		frappe.throw(_("This collection has no fields {0}.").format(", ".join(sorted(unknown))))
 	if not 0 < page_length <= MAX_PAGE_LENGTH:

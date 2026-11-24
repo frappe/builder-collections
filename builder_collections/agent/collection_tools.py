@@ -81,7 +81,7 @@ def request_delete_collection(ctx, args: dict) -> str | None:
 	if collection.is_mapped:
 		summary = f"Remove the collection '{collection.label}'? Its records stay in Desk."
 	else:
-		count = frappe.db.count(collection.name)
+		count = collection.schema.count_entries()
 		summary = f"Delete the collection '{collection.label}', its {count} entries and its template page?"
 	pending.request_confirmation(ctx, "collections_delete", summary, {"collection": collection.name})
 	return None
