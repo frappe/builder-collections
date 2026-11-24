@@ -10,8 +10,8 @@ DASHBOARD = (
 	"and its fields. Start with collections_list. Everything runs at once, "
 	"except what deletes data: deleting a collection or entries, and removing fields, ask the user first. Each "
 	"collection's template_page, from collections_list, is the page that shows one entry. Its "
-	"blocks read the entry through keys like builder_collections.entry.<fieldname>. Change it with read_page "
-	"and edit_page, as any other page."
+	"blocks read the entry through keys like builder_collections.entry.<fieldname>. To change it, or build "
+	"it while it is empty, call work_on_page with it, as with any other page."
 )
 
 

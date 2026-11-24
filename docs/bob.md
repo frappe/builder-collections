@@ -2,10 +2,10 @@
 
 Bob is Builder's AI agent. The app gives Bob tools for collections and entries, and tells Bob how collections work. The code is in `builder_collections/agent/`.
 
-Bob can use collections from two places:
+Bob opens from a floating spark, in a window that opens out of it. The spark is on every dashboard screen, Collections included, and in the editor, where it replaces the old Chat tab:
 
-- **The dashboard chat.** A floating Bob button on every dashboard screen, Collections included. The chat has no page.
-- **The editor chat**, on any page. On a template page, Bob also learns which collection the page shows.
+- **The dashboard chat** has no page.
+- **The editor chat** is on the open page. On a template page, Bob also learns which collection the page shows.
 
 ## The Builder hooks
 
@@ -63,13 +63,18 @@ A proposal calls `pending.request_confirmation(ctx, kind, summary, payload)`. Bu
 
 `agent/context.py` `get_agent_context(page_id)`:
 
-- **No page (the dashboard chat).** How to work with collections: use the `collections_` tools, not `create_doctype`, `seed_sample_data` or `run_python`, because a collection is more than a DocType. Start with `collections_list`. Only deletes ask first. Each collection's template page shows one entry, its blocks read `builder_collections.entry.<fieldname>`, and Bob changes it with `read_page` and `edit_page`.
+- **No page (the dashboard chat).** How to work with collections: use the `collections_` tools, not `create_doctype`, `seed_sample_data` or `run_python`, because a collection is more than a DocType. Start with `collections_list`. Only deletes ask first. Each collection's template page shows one entry, its blocks read `builder_collections.entry.<fieldname>`, and Bob changes it with `work_on_page`, then the page tools.
 - **A template page.** The collection's label, its URL pattern, its fields, and the key pattern. Bob must write no page data script, because the app gives the entry.
 - **Any other page.** Nothing.
 
-### Template pages from the dashboard
+### Working on a page that is not open
 
-Bob can change the template page from the dashboard chat. Builder's dashboard chat offers `edit_page` with a `page` argument (`Tool.any_page`). The changes go to the user on one card at the end of the turn. Builder refuses to build an empty page from the dashboard. A page is built from the page itself.
+Bob works on a page that is not on the user's canvas with Builder's `work_on_page` tool, from the dashboard or from the editor on another page. The page becomes the turn's working page, as if it were open in the editor, with no canvas and no selected block:
+
+- Every page tool works on it: `edit_page`, `generate_page` for an empty page, page scripts, page settings, the page data script, and `preview_page`, which reviews Bob's own work.
+- Bob gets the page's outline and the collection's template page context.
+- Edits apply at once. The turn keeps one revert snapshot. Revert restores that page on the server, or on the canvas when it is the open page.
+- A turn switches once, before it changes anything. The next turn hears which page the last one worked on.
 
 ## Live updates
 
