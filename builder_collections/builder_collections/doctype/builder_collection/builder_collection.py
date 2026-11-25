@@ -7,6 +7,7 @@
 import frappe
 
 from builder_collections.collections.collection import CollectionBase
+from builder_collections.collections.entries import clear_referencing_fields
 from builder_collections.collections.registry import COLLECTION_DOCTYPE, ENTRY_DOCTYPE
 from builder_collections.collections.schema import PREFIX, OwnedSchema
 
@@ -49,6 +50,9 @@ class BuilderCollection(CollectionBase):
 	def autoname(self):
 		self.name = f"{PREFIX}{(self.label or '').strip()}"
 		self.assert_name_free()
+
+	def on_update(self):
+		clear_referencing_fields()
 
 	def make_schema(self) -> None:
 		"""The fields are rows of this collection already, and its entries need no table of their own."""

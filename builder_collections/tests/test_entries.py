@@ -1,9 +1,13 @@
 # Copyright (c) 2026, stravo1 and contributors
 # For license information, please see license.txt
 
+from unittest.mock import patch
+
 import frappe
 
-from builder_collections.collections.registry import ENTRY_DOCTYPE
+from builder_collections import entries_api
+from builder_collections.collections.entries import find_referencing_entry
+from builder_collections.collections.registry import ENTRY_DOCTYPE, FIELD_DOCTYPE
 from builder_collections.tests.fixtures import CollectionsTestCase, make_entry
 
 
@@ -98,6 +102,23 @@ class TestEntryReferences(CollectionsTestCase):
 
 		frappe.delete_doc(ENTRY_DOCTYPE, self.news)
 		self.assertFalse(frappe.db.exists(ENTRY_DOCTYPE, self.news))
+
+	def test_a_bulk_delete_reads_the_referencing_fields_once(self):
+		names = [make_entry(self.tags.name, title=title, slug=title) for title in ("a", "b", "c")]
+
+		with patch("frappe.get_all", wraps=frappe.get_all) as get_all:
+			entries_api.delete_entries(self.tags.name, names)
+
+		field_reads = [call for call in get_all.call_args_list if call.args[0] == FIELD_DOCTYPE]
+		self.assertEqual(len(field_reads), 1)
+
+	def test_a_field_added_in_the_same_request_still_blocks_a_delete(self):
+		self.assertIsNone(find_referencing_entry(self.tags.name, self.news))
+		picks = self.make_collection([{"label": "Pick", "fieldtype": "Link", "options": self.tags.name}])
+		make_entry(picks.name, title="Hello", slug="hello", pick=self.news)
+
+		with self.assertRaises(frappe.LinkExistsError):
+			frappe.delete_doc(ENTRY_DOCTYPE, self.news)
 
 	def test_a_collection_that_a_reference_links_to_cannot_be_deleted(self):
 		with self.assertRaises(frappe.ValidationError):

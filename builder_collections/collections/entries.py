@@ -10,6 +10,7 @@ from frappe import _
 from frappe.query_builder import Order
 from frappe.query_builder.functions import Coalesce, Count, JSONContains, JSONExtract, JSONValue, Lower
 from frappe.utils import cint, get_timespan_date_range
+from frappe.utils.caching import request_cache
 from pypika import CustomFunction
 from pypika.enums import JSONOperators
 from pypika.functions import Cast
@@ -181,9 +182,10 @@ def delete_collection_entries(collection: str) -> None:
 	frappe.db.delete(ENTRY_DOCTYPE, {"collection": collection})
 
 
-def find_referencing_entry(collection: str, name: str) -> tuple[str, str] | None:
-	"""The first entry, as (collection, name), whose reference or multi-reference holds `name`."""
-	fields = frappe.get_all(
+@request_cache
+def get_referencing_fields(collection: str) -> list[dict]:
+	"""The reference fields that link to `collection`. A bulk delete asks once, as Frappe's `get_link_fields` does."""
+	return frappe.get_all(
 		FIELD_DOCTYPE,
 		filters={
 			"options": collection,
@@ -192,8 +194,18 @@ def find_referencing_entry(collection: str, name: str) -> tuple[str, str] | None
 		},
 		fields=["parent", "fieldname", "fieldtype"],
 	)
+
+
+def clear_referencing_fields() -> None:
+	"""A field added later in the same request must still block a delete."""
+	if (cache := getattr(frappe.local, "request_cache", None)) is not None:
+		cache.pop(get_referencing_fields.__wrapped__, None)
+
+
+def find_referencing_entry(collection: str, name: str) -> tuple[str, str] | None:
+	"""The first entry, as (collection, name), whose reference or multi-reference holds `name`."""
 	entry = frappe.qb.DocType(ENTRY_DOCTYPE)
-	for field in fields:
+	for field in get_referencing_fields(collection):
 		if field.fieldtype == "Link":
 			holds = get_data_term(field.fieldname, "Link") == name
 		else:
