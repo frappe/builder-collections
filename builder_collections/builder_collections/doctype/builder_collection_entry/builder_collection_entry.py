@@ -6,6 +6,7 @@ name, title, slug, published, and each field by its fieldname."""
 
 import frappe
 from frappe import _
+from frappe.core.doctype.file.utils import _attach_field_values
 from frappe.model.document import Document
 
 from builder_collections.collections.entries import find_referencing_entry
@@ -77,6 +78,21 @@ class BuilderCollectionEntry(Document):
 		filters = {"collection": self.collection, "slug": self.slug, "name": ["!=", self.name]}
 		if frappe.db.exists(ENTRY_DOCTYPE, filters):
 			frappe.throw(_("{0} must be unique").format(_("Slug")), frappe.UniqueValidationError)
+
+	def on_update(self):
+		"""As Frappe attaches the files of a DocType's image fields. An entry's image fields are keys of `data`."""
+		values = self.values
+		before = self.get_doc_before_save()
+		old_values = before.values if before else {}
+		_attach_field_values(
+			self,
+			[
+				(field, values.get(field.fieldname))
+				for field in self.get_collection().entry_fields
+				if field.fieldtype == "Attach Image"
+				and values.get(field.fieldname) != old_values.get(field.fieldname)
+			],
+		)
 
 	def on_trash(self):
 		"""As Frappe refuses to delete a record that a Link holds."""

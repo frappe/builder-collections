@@ -1,13 +1,17 @@
 # Copyright (c) 2026, stravo1 and contributors
 # For license information, please see license.txt
 
+import os
+from io import BytesIO
 from unittest.mock import patch
 
 import frappe
+from PIL import Image
 
 from builder_collections import entries_api
 from builder_collections.collections.entries import find_referencing_entry
 from builder_collections.collections.registry import ENTRY_DOCTYPE, FIELD_DOCTYPE
+from builder_collections.patches import attach_files_to_entries
 from builder_collections.tests.fixtures import CollectionsTestCase, make_entry
 
 
@@ -123,3 +127,58 @@ class TestEntryReferences(CollectionsTestCase):
 	def test_a_collection_that_a_reference_links_to_cannot_be_deleted(self):
 		with self.assertRaises(frappe.ValidationError):
 			self.tags.delete()
+
+
+def get_attached_to(file) -> tuple:
+	fields = ["attached_to_doctype", "attached_to_name", "attached_to_field"]
+	return frappe.db.get_value("File", file.name, fields)
+
+
+class TestEntryImages(CollectionsTestCase):
+	def setUp(self):
+		super().setUp()
+		self.collection = self.make_collection([{"label": "Cover", "fieldtype": "Attach Image"}])
+
+	def upload_image(self):
+		"""As the image field uploads: a public File that belongs to no document. Frappe gives files with the
+		same content one URL, so each image gets its own color."""
+		content = BytesIO()
+		Image.new("RGB", (1, 1), tuple(os.urandom(3))).save(content, "PNG")
+		file = frappe.get_doc({"doctype": "File", "file_name": "cover.png", "content": content.getvalue()})
+		file.insert()
+		self.addCleanup(frappe.delete_doc, "File", file.name, ignore_missing=True, ignore_permissions=True)
+		return file
+
+	def test_an_uploaded_image_is_attached_to_its_entry(self):
+		first, second = self.upload_image(), self.upload_image()
+		name = make_entry(self.collection.name, title="Post", slug="post", cover=first.file_url)
+
+		entry = frappe.get_doc(ENTRY_DOCTYPE, name)
+		entry.set_values({"cover": second.file_url})
+		entry.save()
+
+		for file in (first, second):
+			self.assertEqual(get_attached_to(file), (ENTRY_DOCTYPE, name, "cover"))
+
+	def test_deleting_an_entry_deletes_its_images(self):
+		cover = self.upload_image()
+		name = make_entry(self.collection.name, title="Post", slug="post", cover=cover.file_url)
+
+		frappe.delete_doc(ENTRY_DOCTYPE, name)
+
+		self.assertFalse(frappe.db.exists("File", cover.name))
+
+	def test_the_files_of_a_moved_entry_move_with_it(self):
+		cover = self.upload_image()
+		name = make_entry(self.collection.name, title="Post", slug="post", cover=cover.file_url)
+		# as the move left it: attached to the record of the collection's old DocType
+		left = {
+			"attached_to_doctype": self.collection.name,
+			"attached_to_name": name,
+			"attached_to_field": "cover",
+		}
+		frappe.db.set_value("File", cover.name, left)
+
+		attach_files_to_entries.execute()
+
+		self.assertEqual(get_attached_to(cover), (ENTRY_DOCTYPE, name, "cover"))
