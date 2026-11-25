@@ -26,7 +26,7 @@ Imports entries into an owned collection, from a blog or website (by its feed, o
 
 The import checks before it starts. A required field needs a column or one value for every entry. A reference, such as an author, matches entries by title. For a name with no entry, you choose: create the entry, or use one entry for all.
 
-Open the New Collection menu and pick **Import from…**, or pick **Import…** in a collection's menu. For a website with no feed, the import works out where each post's parts are. If it gets them wrong, give Bob the site's address in the dashboard chat, and approve the import that Bob proposes. The header shows the imports while they run.
+Pick **Import…** in the More menu (⋯) of the Collections list or of a collection. For a website with no feed, the import works out where each post's parts are. If it gets them wrong, give Bob the site's address in the dashboard chat, and approve the import that Bob proposes. The header shows the imports while they run. Past imports are under **Import History** in the same menus.
 
 ### Requirements
 

@@ -1,3 +1,4 @@
+import { collections } from "../collections";
 import type { CollectionImport } from "../resources";
 
 /** What the import's server methods answer, as `preview_import` and `check_import` give it. */
@@ -84,6 +85,11 @@ export const IMPORT_SOURCES: ImportSource[] = [
 		accept: ".zip",
 	},
 ];
+
+export const isImportActive = (row: CollectionImport) => ["Queued", "Running"].includes(row.status);
+
+export const getCollectionLabel = (collection: string) =>
+	collections.value.find((row) => row.name === collection)?.label ?? collection;
 
 /** "12 imported · 1 failed". Updated shows only for an import that updates, as it is 0 for every other. */
 export const describeImportCounts = (row: CollectionImport) =>

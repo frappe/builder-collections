@@ -27,6 +27,7 @@
 
 	<EntryList ref="entryList" :collection="collection" :navigate="navigate" @import="isImporting = true" />
 	<ImportDialog v-model:open="isImporting" :collection="collection" :navigate="navigate" />
+	<ImportHistory v-model:open="isViewingImports" :collection="collection.name" :navigate="navigate" />
 </template>
 
 <script setup lang="ts">
@@ -36,7 +37,8 @@ import { ref } from "vue";
 import CollectionsHeader from "../CollectionsHeader.vue";
 import { getDeskUrl, isMapped, useTemplatePageHref, type Collection, type Navigate } from "../collections";
 import ImportDialog from "../collection/ImportDialog.vue";
-import { accessResource } from "../resources";
+import ImportHistory from "../collection/ImportHistory.vue";
+import { accessResource, importsResource } from "../resources";
 import EntryList from "./EntryList.vue";
 
 const props = defineProps<{ collection: Collection; navigate: Navigate }>();
@@ -63,6 +65,13 @@ const moreOptions = [
 		condition: () => !isMapped(props.collection) && Boolean(accessResource.data?.can_import),
 		onClick: () => (isImporting.value = true),
 	},
+	{
+		label: "Import History",
+		icon: lucideIcon("lucide-history"),
+		condition: () => Boolean(importsResource.data?.some((row) => row.collection === props.collection.name)),
+		onClick: () => (isViewingImports.value = true),
+	},
 ];
 const isImporting = ref(false);
+const isViewingImports = ref(false);
 </script>

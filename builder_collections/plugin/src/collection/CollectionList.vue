@@ -1,14 +1,19 @@
 <template>
 	<CollectionsHeader :crumbs="[{ label: 'Collections' }]" :navigate="navigate">
+		<Dropdown v-if="canImport" :options="moreOptions" align="end">
+			<template #trigger>
+				<Button :icon="lucideIcon('lucide-ellipsis')" aria-label="More" />
+			</template>
+		</Dropdown>
 		<!-- Desk's Add button: the main action, and on its chevron the other ways to add one -->
 		<div class="flex gap-px">
 			<Button
 				variant="solid"
-				:class="{ 'rounded-r-none': hasMoreWays }"
+				:class="{ 'rounded-r-none': canMap }"
 				:icon-left="lucideIcon('lucide-plus')"
 				label="New Collection"
 				@click="navigate(['new'])" />
-			<Dropdown v-if="hasMoreWays" :options="createOptions" align="end">
+			<Dropdown v-if="canMap" :options="createOptions" align="end">
 				<template #trigger>
 					<Button
 						variant="solid"
@@ -20,6 +25,7 @@
 		</div>
 	</CollectionsHeader>
 	<ImportDialog v-model:open="isImporting" :navigate="navigate" />
+	<ImportHistory v-model:open="isViewingImports" :navigate="navigate" />
 
 	<div class="flex min-h-0 flex-1 flex-col">
 		<div class="flex shrink-0 items-center gap-2 px-5 py-2.5">
@@ -73,6 +79,11 @@
 						:icon-left="lucideIcon('lucide-plus')"
 						label="Create"
 						@click="navigate(['new'])" />
+					<Button
+						v-if="canImport"
+						:icon-left="lucideIcon('lucide-import')"
+						label="Import"
+						@click="isImporting = true" />
 				</EmptyState>
 			</template>
 		</RecordList>
@@ -91,11 +102,12 @@ import CollectionsHeader from "../CollectionsHeader.vue";
 import { collections, isMapped, type Collection, type Navigate } from "../collections";
 import EmptyState from "../list/EmptyState.vue";
 import ImportDialog from "./ImportDialog.vue";
+import ImportHistory from "./ImportHistory.vue";
 import FilterButton from "../list/FilterButton.vue";
 import { isComplete, matchesCondition, type Condition } from "../list/filters";
 import QuickFilter from "../list/QuickFilter.vue";
 import RecordList from "../list/RecordList.vue";
-import { accessResource } from "../resources";
+import { accessResource, importsResource } from "../resources";
 import SortButton from "../list/SortButton.vue";
 
 const props = defineProps<{ navigate: Navigate }>();
@@ -103,8 +115,8 @@ const props = defineProps<{ navigate: Navigate }>();
 // only a manager maps an existing DocType. Importing follows the import DocType's permissions
 const canMap = computed(() => Boolean(accessResource.data?.is_manager));
 const canImport = computed(() => Boolean(accessResource.data?.can_import));
-const hasMoreWays = computed(() => canMap.value || canImport.value);
 const isImporting = ref(false);
+const isViewingImports = ref(false);
 const createOptions = [
 	{
 		group: "Create",
@@ -116,13 +128,6 @@ const createOptions = [
 				description: "Start empty",
 				onClick: () => props.navigate(["new"]),
 			},
-			{
-				label: "Import from…",
-				icon: lucideIcon("lucide-download"),
-				description: "From a blog, a file or an export",
-				condition: () => canImport.value,
-				onClick: () => (isImporting.value = true),
-			},
 		],
 	},
 	{
@@ -133,10 +138,18 @@ const createOptions = [
 				label: "Map a DocType",
 				icon: lucideIcon("lucide-link"),
 				description: "Show a DocType's records",
-				condition: () => canMap.value,
 				onClick: () => props.navigate(["map"]),
 			},
 		],
+	},
+];
+const moreOptions = [
+	{ label: "Import…", icon: lucideIcon("lucide-download"), onClick: () => (isImporting.value = true) },
+	{
+		label: "Import History",
+		icon: lucideIcon("lucide-history"),
+		condition: () => Boolean(importsResource.data?.length),
+		onClick: () => (isViewingImports.value = true),
 	},
 ];
 
