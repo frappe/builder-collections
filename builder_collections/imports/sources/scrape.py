@@ -10,9 +10,11 @@ import soupsieve
 from bs4 import BeautifulSoup
 from frappe import _
 
-from builder_collections.blog_import.sources.base import ImportedPost, Source, fetch, parse_date
+from builder_collections.imports.records import BLOG_COLUMNS, ImportedRecord
+from builder_collections.imports.sources.base import Source, fetch, parse_date, take_cover_image
 
-POST_FIELDS = ("title", "body", "published_on", "cover_image")
+# a recipe's fields: title, and the blog columns that a page shows once
+POST_FIELDS = ("title", "body", "excerpt", "published_on", "cover_image", "author", "tags")
 MAX_PAGES = 50
 MAX_POSTS = 500
 
@@ -70,6 +72,8 @@ class Recipe:
 class ScrapedSite(Source):
 	# seconds between two requests, so an import does not load the blog's server
 	request_delay = 1.0
+	# each record is a page to fetch, so a check reads only the first ones
+	check_limit = 3
 
 	def __init__(self, recipe: Recipe):
 		super().__init__()
@@ -80,7 +84,15 @@ class ScrapedSite(Source):
 	def from_config(cls, config: dict) -> "ScrapedSite":
 		return cls(Recipe.from_config(config))
 
-	def get_posts(self) -> Iterator[ImportedPost]:
+	@property
+	def columns(self):
+		"""The recipe's fields. A post's lead image is its cover when the recipe names none."""
+		names = [name for name in self.recipe.fields if name != "title"]
+		if "body" in names and "cover_image" not in names:
+			names.append("cover_image")
+		return [BLOG_COLUMNS[name] for name in names]
+
+	def get_records(self) -> Iterator[ImportedRecord]:
 		for url in self.get_post_urls():
 			try:
 				yield self.get_post(url)
@@ -97,9 +109,7 @@ class ScrapedSite(Source):
 					continue
 				if len(seen) == MAX_POSTS:
 					self.failures.append(
-						_("The import stops at {0} posts, so {1} and later were left out.").format(
-							MAX_POSTS, url
-						)
+						_("The import stops at {0} posts. {1} and later are skipped.").format(MAX_POSTS, url)
 					)
 					return
 				seen.add(url)
@@ -120,18 +130,23 @@ class ScrapedSite(Source):
 		next_url = urljoin(url, next_link["href"]) if next_link and next_link.get("href") else None
 		return list(dict.fromkeys(links)), next_url
 
-	def get_post(self, url: str) -> ImportedPost:
+	def get_post(self, url: str) -> ImportedRecord:
 		soup = self.get_soup(url)
-		values = {name: pick(soup, spec, as_html=name == "body") for name, spec in self.recipe.fields.items()}
+		values = {name: pick(soup, spec, name) for name, spec in self.recipe.fields.items()}
 		if not values.get("title"):
-			frappe.throw(_("The title selector found nothing."))
-		return ImportedPost(
-			title=values["title"],
-			source_url=url,
-			body=values.get("body") or "",
-			cover_image=values.get("cover_image"),
-			published_on=parse_date(values.get("published_on")),
-		)
+			frappe.throw(_("No title found."))
+		body = values.get("body") or ""
+		if (
+			"body" in values
+			and "<img" not in body
+			and not BeautifulSoup(body, "html.parser").get_text(strip=True)
+		):
+			frappe.throw(_("No post text found. The page may need a sign-in."))
+		if "body" in values and not values.get("cover_image"):
+			values["cover_image"], values["body"] = take_cover_image(body)
+		if "published_on" in values:
+			values["published_on"] = parse_date(values["published_on"])
+		return ImportedRecord(title=values.pop("title"), values=values, source_url=url)
 
 	def get_soup(self, url: str) -> BeautifulSoup:
 		if self.has_fetched:
@@ -140,11 +155,16 @@ class ScrapedSite(Source):
 		return BeautifulSoup(fetch(url).content, "lxml")
 
 
-def pick(soup: BeautifulSoup, spec: str, as_html: bool = False) -> str | None:
+def pick(soup: BeautifulSoup, spec: str, name: str) -> str | list[str] | None:
+	"""The body keeps its inner HTML. Tags are every element the selector finds."""
 	selector, _at, attribute = spec.partition("@")
+	if name == "tags":
+		return [read(element, attribute) for element in soup.select(selector)]
 	element = soup.select_one(selector)
 	if element is None:
 		return None
-	if attribute:
-		return element.get(attribute)
-	return element.decode_contents() if as_html else element.get_text(" ", strip=True)
+	return element.decode_contents() if name == "body" and not attribute else read(element, attribute)
+
+
+def read(element, attribute: str) -> str:
+	return element.get(attribute) if attribute else element.get_text(" ", strip=True)

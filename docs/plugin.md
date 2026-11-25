@@ -45,7 +45,11 @@ It also imports Builder's `confirm` from `builder/internal/utils/helpers`. That 
 - `list/RecordList.vue` looks like Frappe's list: a sticky header, full-width row dividers, and the count in a footer. A click with a modifier key opens the row in a new tab.
 - The registry gives every collection at once, so the list filters and sorts in the browser (`list/filters.ts` `matchesCondition`).
 - Controls are copies of Desk's: `list/QuickFilter.vue`, a Source select (Any, Owned, Mapped), `list/FilterButton.vue` and `list/SortButton.vue`. Frappe's own controls cannot be used, because this list joins two DocTypes.
-- "New Collection" is Desk's split Add button. The chevron shows only to managers (`get_access().is_manager`) and offers "Map a DocType".
+- "New Collection" is Desk's split Add button. Its chevron offers "Import from…" to a user who may import (`get_access().can_import`), and "Map a DocType" to managers (`get_access().is_manager`). An item shows through its `condition`.
+
+### Import
+
+See [imports.md](imports.md). `collection/ImportDialog.vue` is one Dialog with four steps, as in frappe-ui's "New project setup" example: the source (a `Combobox`, and the address or a file drop zone in Builder's dashed style), the fields (`collection/ImportFieldMap.vue`), the check, and started. Each change to the mapping runs `check_import` again. `collection/ImportStatus.vue` sits in `CollectionsHeader.vue`, so every Collections screen shows "2 imports running" while imports run, and a toast says when one ends. `importsResource` reads `Builder Collection Import` through Frappe's own list method, and `onListUpdate` reloads it.
 
 ### Collection editor
 
@@ -79,7 +83,7 @@ It also imports Builder's `confirm` from `builder/internal/utils/helpers`. That 
 - **Images** show as small thumbnails.
 - **Loading.** A spinner in the empty slot until the first answer. No skeletons.
 - **Actions.** While rows are selected, the header shows an Actions menu in place of New Entry, as Desk does. Edit (`entry/BulkEdit.vue`), Export (a CSV) and Delete (after Builder's `confirm`). An owned collection uses `entries_api.update_entries`, `export_entries` and `delete_entries`. A mapped one uses Frappe's `submit_cancel_or_update_docs`, `export_query` and `delete_items`. A multi-reference cannot be bulk edited.
-- **Import.** An empty collection has an Import button. It opens a file picker for a CSV whose first row names the fields, by label or fieldname, as Export writes them. `entries_api.import_entries` saves each row on its own. A toast gives the count, and up to three refused rows with their row numbers.
+- **Import.** An empty collection has an Import button, and the collection's More menu has Import…. Both open the import dialog for this collection. See [imports.md](imports.md).
 - A mapped collection's main button is "Open in Desk".
 
 ### Entry form

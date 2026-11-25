@@ -172,7 +172,9 @@ export const getListEntriesResource = ({
 	});
 
 /** What this user may do in the app. Only a manager maps an existing DocType. */
-export const accessResource: Resource<{ is_manager: boolean; can_create: boolean }> = createResource({
+type Access = { is_manager: boolean; can_create: boolean; can_import: boolean };
+
+export const accessResource: Resource<Access> = createResource({
 	url: `${API}.get_access`,
 	cache: key("access"),
 	auto: true,
@@ -194,3 +196,30 @@ export const getDoctypeFieldsResource = (doctype: string): Resource<DoctypeField
 		cache: key("doctype-fields", doctype),
 		auto: true,
 	});
+
+export type CollectionImport = {
+	name: string;
+	collection: string;
+	status: "Queued" | "Running" | "Done" | "Failed";
+	imported: number;
+	updated: number;
+	skipped: number;
+	/** the records the preview counted, 0 when a site is read page by page */
+	total: number;
+	failed: number;
+	/** the source config as JSON, such as `{"type": "feed", "url": ...}` */
+	source: string;
+	log: string | null;
+	creation: string;
+};
+
+export const IMPORT_DOCTYPE = "Builder Collection Import";
+
+/** The latest imports, through Frappe's own list method. Only a user who may import can read them. */
+export const importsResource: ListResource<CollectionImport> = createListResource({
+	doctype: IMPORT_DOCTYPE,
+	fields: ["name", "collection", "status", "imported", "updated", "skipped", "failed", "total", "source", "log", "creation"],
+	orderBy: "creation desc",
+	pageLength: 20,
+	cache: key("imports"),
+});

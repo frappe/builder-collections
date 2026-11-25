@@ -98,8 +98,8 @@
 					"
 					:description="
 						isFiltered
-							? 'Clear the filters to see all records.'
-							: `Create your first ${collection.label} to get started.`
+							? 'Clear the filters to see all.'
+							: 'Create one to start.'
 					"
 				>
 					<template v-if="!mapped && !isFiltered">
@@ -111,7 +111,7 @@
 						<Button
 							:icon-left="lucideIcon('lucide-import')"
 							label="Import"
-							@click="openImport"
+							@click="emit('import')"
 						/>
 					</template>
 				</EmptyState>
@@ -161,6 +161,8 @@ import {
 } from "../resources";
 
 const props = defineProps<{ collection: Collection; navigate: Navigate }>();
+/** The page owns the import dialog, so the list asks it to open. */
+const emit = defineEmits<{ import: [] }>();
 
 const STATUS_OPTIONS = [
 	{ label: "Any status", value: "" },
@@ -291,7 +293,7 @@ const deleteSelected = async () => {
 				doctype: props.collection.name,
 				items: selection.value,
 			});
-			if (count > 10) toast.success("The entries are deleted in the background");
+			if (count > 10) toast.success("The delete runs in the background");
 		} else {
 			await callEntriesMethod("delete_entries", {
 				collection: props.collection.name,
@@ -310,34 +312,6 @@ const actions = [
 	{ label: "Export", icon: lucideIcon("lucide-download"), onClick: exportSelected },
 	{ label: "Delete", icon: lucideIcon("lucide-trash-2"), theme: "red", onClick: deleteSelected },
 ];
-
-/** Adds an entry for each row of a CSV whose first row names the fields, as an export writes it. */
-const importFile = async (file: File) => {
-	try {
-		const result: { imported: number; failed: { row: number; message: string }[] } =
-			await callEntriesMethod("import_entries", {
-				collection: props.collection.name,
-				content: await file.text(),
-			});
-		toast.success(
-			`Imported ${result.imported} ${result.imported === 1 ? "entry" : "entries"}`
-		);
-		result.failed
-			.slice(0, 3)
-			.forEach((failure) => toast.error(`Row ${failure.row}: ${failure.message}`));
-		await load();
-	} catch (error) {
-		showError(error);
-	}
-};
-
-const openImport = () => {
-	const input = document.createElement("input");
-	input.type = "file";
-	input.accept = ".csv,text/csv";
-	input.onchange = () => input.files?.[0] && importFile(input.files[0]);
-	input.click();
-};
 
 onListUpdate(() => [getEntryDoctype(props.collection)], load);
 watch([() => view.filters.wire.value, () => view.sort.orderBy.value, fields, pageLength], load, {

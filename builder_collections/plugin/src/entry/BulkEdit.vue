@@ -60,7 +60,7 @@ const updateRecords = async (data: Record<string, unknown>) => {
 			data,
 		}
 	);
-	if (failed?.length) throw new Error(`Could not update ${failed.join(", ")}`);
+	if (failed?.length) throw new Error(`Not updated: ${failed.join(", ")}`);
 	toast.success(props.names.length < 20 ? "Updated" : "The update runs in the background");
 };
 

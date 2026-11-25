@@ -24,7 +24,7 @@
 					v-model="url"
 					label="URL"
 					:placeholder="`/${slugify(label || doctype)}`"
-					:description="`Each record gets a page at ${url || `/${slugify(label || doctype)}`}/ and its slug.`" />
+					:description="`Record pages: ${url || `/${slugify(label || doctype)}`}/ and its slug.`" />
 				<MultiSelect
 					v-model="publicFields"
 					label="Fields pages can show"
@@ -33,13 +33,13 @@
 				<Combobox
 					v-model="slugField"
 					label="Slug field"
-					description="Each record's address. It must be unique, so an address finds one record."
+					description="The record's address. It must be unique."
 					:options="slugOptions" />
 				<Combobox
 					v-model="publishedField"
 					label="Published field"
 					placeholder="Add a Published checkbox"
-					description="Pages show the records where it is checked. With none, the app adds one."
+					description="Pages show checked records only. Leave empty to add one."
 					:options="publishedOptions" />
 			</template>
 		</div>

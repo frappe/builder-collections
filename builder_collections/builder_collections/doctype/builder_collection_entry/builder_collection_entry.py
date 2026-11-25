@@ -59,7 +59,7 @@ class BuilderCollectionEntry(Document):
 
 	def get_collection(self):
 		if get_collection_doctype(self.collection) != COLLECTION_DOCTYPE:
-			frappe.throw(_("{0} is not a collection whose entries the app keeps.").format(self.collection))
+			frappe.throw(_("{0} is not an owned collection.").format(self.collection))
 		return frappe.get_cached_doc(COLLECTION_DOCTYPE, self.collection)
 
 	def assert_required(self, collection) -> None:

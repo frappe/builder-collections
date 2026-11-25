@@ -35,7 +35,7 @@ The app uses three Builder hooks. `builder_agent_context` is on Builder's `devel
 | `collections_delete_entries` | terminal | Proposes a delete. The user approves it |
 | `blog_import_inspect_page` | server | Reads one page of a blog: its feeds, groups of post links, next page links, meta and time tags |
 | `blog_import_try_source` | server | Reads the first 3 posts of a feed or a scrape recipe, as the import would |
-| `blog_import_start` | terminal | Proposes an import into an owned collection. The user approves it |
+| `blog_import_start` | terminal | Runs the import's check, then proposes the import. The user approves it. A problem, such as a required author with no entry, declines with the problem, so Bob asks the user for `defaults` or `create_missing` |
 
 A **server** tool runs its handler and gives the result to Bob. A **terminal** tool can end the turn with a card for the user to approve. A terminal tool may also return a string, so it acts at once when no approval is needed.
 

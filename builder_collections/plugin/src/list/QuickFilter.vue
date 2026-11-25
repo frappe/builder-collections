@@ -12,8 +12,8 @@
 			:aria-label="matchesPart ? 'Contains' : 'Is'"
 			:title="
 				matchesPart
-					? 'Contains. Click to match the whole value.'
-					: 'Is. Click to match part of the value.'
+					? 'Contains. Click for an exact match.'
+					: 'Is. Click for a partial match.'
 			"
 			@click="matchesPart = !matchesPart">
 			{{ matchesPart ? "≈" : "=" }}

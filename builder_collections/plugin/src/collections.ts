@@ -45,9 +45,9 @@ export const FIELD_KINDS = [
 		fieldtype: "Attach Image",
 		label: "Image",
 		icon: "lucide-image",
-		description: "A picture, by its file address",
+		description: "An image file",
 	},
-	{ fieldtype: "Date", label: "Date", icon: "lucide-calendar", description: "A day on the calendar" },
+	{ fieldtype: "Date", label: "Date", icon: "lucide-calendar", description: "A date" },
 	{ fieldtype: "Int", label: "Number", icon: "lucide-hash", description: "A whole number" },
 	{
 		fieldtype: "Check",

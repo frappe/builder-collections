@@ -172,13 +172,13 @@ There is no roles UI yet. `set_access_roles` is in the API only.
 
 | Method | Does |
 | --- | --- |
-| `get_entry_meta(collection)` | The collection's fields in the shape of Frappe's `getdoctype`, for the list view. A reference searches `Builder Collection Entry`. A multi-reference is left out |
+| `get_entry_meta(collection)` | The collection's fields in the shape of Frappe's `getdoctype`, for the list view. A reference keeps its collection as `options`, which `search_link` searches. A multi-reference is left out |
+| `search_link(doctype, txt, …)` | Overrides Frappe's `frappe.desk.search.search_link` (`override_whitelisted_methods`). An owned collection's name as the DocType searches its entries by title, with the user's permissions. Every other search goes to Frappe unchanged. A list's reference filter needs it, as `@framework/ui`'s pickers drop a field's `link_filters`. TODO: move upstream, then remove it |
 | `get_entries(doctype, fields, filters, order_by, start, limit)` | A page of the entries list. It takes what a list resource sends, with `doctype` for the collection |
 | `get_entry_count(doctype, filters)` | The count for the list footer |
 | `get_entry(collection, name)`, `save_entry(collection, entry)` | The entry form. A save with an older `modified` is refused, as in Desk (POST) |
 | `delete_entries(collection, names)`, `update_entries(collection, names, values)` | Delete and Bulk Edit (POST) |
 | `export_entries(collection, fields, names)` | A CSV of the chosen entries, for Export |
-| `import_entries(collection, content)` | One entry for each CSV row. Columns match fields by label or fieldname. Each row saves on its own and refused rows come back with their row numbers. Up to 1,000 rows (POST) |
 | `get_reference_entries(collection)`, `get_entry_titles(collection, names)` | What a reference input can pick, and the titles a list shows for references |
 
 ## Collections made before `Builder Collection Entry`

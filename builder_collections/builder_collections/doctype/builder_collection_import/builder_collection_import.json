@@ -8,12 +8,17 @@
   "collection",
   "status",
   "column_break_counts",
+  "total",
   "imported",
+  "updated",
   "skipped",
   "failed",
   "section_source",
   "source",
   "field_map",
+  "update_existing",
+  "defaults",
+  "create_missing",
   "section_log",
   "log"
  ],
@@ -42,6 +47,13 @@
    "fieldtype": "Column Break"
   },
   {
+   "description": "The records the preview counted. Empty for a site read page by page",
+   "fieldname": "total",
+   "fieldtype": "Int",
+   "label": "Total",
+   "read_only": 1
+  },
+  {
    "default": "0",
    "fieldname": "imported",
    "fieldtype": "Int",
@@ -51,7 +63,15 @@
   },
   {
    "default": "0",
-   "description": "Posts whose slug the collection already had",
+   "description": "Entries whose slug the collection had, changed by an import that updates",
+   "fieldname": "updated",
+   "fieldtype": "Int",
+   "label": "Updated",
+   "read_only": 1
+  },
+  {
+   "default": "0",
+   "description": "Entries whose slug the collection already had",
    "fieldname": "skipped",
    "fieldtype": "Int",
    "label": "Skipped",
@@ -78,10 +98,32 @@
    "set_only_once": 1
   },
   {
-   "description": "Post field (body, cover_image, published_on) to collection fieldname. Empty: picked by field type",
+   "description": "Column to fieldname. Empty: picked by name, then by type",
    "fieldname": "field_map",
    "fieldtype": "JSON",
    "label": "Field Map",
+   "set_only_once": 1
+  },
+  {
+   "default": "0",
+   "description": "Change an entry whose slug the collection has. Without it, the import skips that entry",
+   "fieldname": "update_existing",
+   "fieldtype": "Check",
+   "label": "Update Existing Entries",
+   "set_only_once": 1
+  },
+  {
+   "description": "Fieldname to the value of a field that a record leaves empty",
+   "fieldname": "defaults",
+   "fieldtype": "JSON",
+   "label": "Defaults",
+   "set_only_once": 1
+  },
+  {
+   "description": "Reference fields whose unknown names become new entries",
+   "fieldname": "create_missing",
+   "fieldtype": "JSON",
+   "label": "Create Missing References",
    "set_only_once": 1
   },
   {
@@ -97,7 +139,7 @@
   }
  ],
  "links": [],
- "modified": "2026-11-19 20:00:00.000000",
+ "modified": "2026-11-25 17:00:00.000000",
  "modified_by": "Administrator",
  "module": "Builder Collections",
  "name": "Builder Collection Import",

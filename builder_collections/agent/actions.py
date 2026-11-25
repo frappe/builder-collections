@@ -4,6 +4,9 @@ the app's own API, which checks their permissions. Each returns what happened, f
 import frappe
 
 from builder_collections import api
+from builder_collections.builder_collections.doctype.builder_collection_import.builder_collection_import import (
+	new_import,
+)
 from builder_collections.collections import registry
 from builder_collections.collections.registry import IMPORT_DOCTYPE
 
@@ -27,14 +30,14 @@ def apply_delete_entries(payload: dict) -> str:
 
 
 def apply_start_import(payload: dict) -> str:
-	collection_import = frappe.get_doc(
-		{
-			"doctype": IMPORT_DOCTYPE,
-			"collection": payload["collection"],
-			"source": frappe.as_json(payload["source"]),
-			"field_map": frappe.as_json(payload["field_map"]),
-		}
-	).insert()
+	collection_import = new_import(
+		payload["collection"],
+		payload["source"],
+		payload["field_map"],
+		payload.get("defaults"),
+		payload.get("create_missing"),
+		total=payload.get("total"),
+	)
 	label = registry.get_collection(payload["collection"]).label
 	return (
 		f"Started the import into {label}. It runs in the background, and the posts arrive as drafts. "

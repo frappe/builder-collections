@@ -36,6 +36,23 @@ class TestEntriesApi(CollectionsTestCase):
 		self.assertEqual(self.list_titles(filters=[["author", "is", "not set"]]), ["Hundred"])
 		self.assertEqual(entries_api.get_entry_count(self.collection.name, [["views", ">=", 10]]), 2)
 
+	def test_a_reference_searches_and_filters_its_own_collection_only(self):
+		tags = self.make_collection()
+		news = make_entry(tags.name, title="News", slug="news")
+		make_entry(self.make_collection().name, title="Newsletter", slug="newsletter")
+		posts = self.make_collection([{"label": "Topic", "fieldtype": "Link", "options": tags.name}])
+		make_entry(posts.name, title="Tagged", slug="tagged", topic=news)
+		make_entry(posts.name, title="Untagged", slug="untagged")
+
+		self.assertEqual(
+			entries_api.search_link(tags.name, "new"), [{"value": news, "label": "News", "description": ""}]
+		)
+		rows = entries_api.get_entries(posts.name, fields=["title"], filters=[["topic", "=", news]])
+		self.assertEqual([row["title"] for row in rows], ["Tagged"])
+		# any other search is Frappe's own
+		frappe.set_user("Administrator")
+		self.assertIn("Administrator", [row["value"] for row in entries_api.search_link("User", "admin")])
+
 	def test_a_list_shows_each_entry_with_its_fields(self):
 		[row] = entries_api.get_entries(
 			self.collection.name, fields=["name", "title", "published", "views"], filters={"slug": "ten"}
@@ -85,15 +102,6 @@ class TestEntriesApi(CollectionsTestCase):
 			entries_api.get_entries(self.collection.name)
 		with self.assertRaises(frappe.PermissionError):
 			entries_api.get_entry(self.collection.name, self.names["Ten"])
-
-	def test_a_csv_import_adds_each_good_row_and_reports_the_others(self):
-		content = "Title,Views,Colour\nFirst,1,\nSecond,2,\n,3,\n"
-
-		result = entries_api.import_entries(self.collection.name, content)
-
-		self.assertEqual(result["imported"], 2)
-		self.assertEqual([failure["row"] for failure in result["failed"]], [4])
-		self.assertEqual(frappe.db.get_value(ENTRY_DOCTYPE, {"slug": "second"}, "title"), "Second")
 
 	def test_an_export_has_a_column_for_each_shown_field(self):
 		entries_api.export_entries(self.collection.name, ["title", "views"], [self.names["Ten"]])

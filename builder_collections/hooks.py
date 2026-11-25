@@ -19,6 +19,11 @@ builder_agent_actions = {
 	"blog_import_start": "builder_collections.agent.actions.apply_start_import",
 }
 
+# a reference's filter picker searches its own collection. TODO: move upstream, see entries_api.search_link
+override_whitelisted_methods = {
+	"frappe.desk.search.search_link": "builder_collections.entries_api.search_link"
+}
+
 doc_events = {
 	"Builder Page": {
 		"validate": "builder_collections.collections.template_page.guard_route",

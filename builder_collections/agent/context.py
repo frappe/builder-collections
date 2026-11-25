@@ -19,7 +19,9 @@ DASHBOARD = (
 	"the selectors you got. 3. Call blog_import_try_source and fix the selectors until title, body and date "
 	"are right in every sample. 4. Pick or create an owned collection with a Text Editor field for the body "
 	"(and Attach Image and Date fields if the posts have them). 5. Call blog_import_start. The user approves "
-	"it, and the import runs in the background. A site that builds its pages with JavaScript has no posts in "
+	"it, and the import runs in the background. If blog_import_start declines because a required field has no "
+	"value, such as an author that is not in the Authors collection, ask the user: create the missing entries, "
+	"or use one entry for every post. A site that builds its pages with JavaScript has no posts in "
 	"its HTML: then ask the user for the blog's feed URL. Import only blogs the user owns or may copy."
 )
 

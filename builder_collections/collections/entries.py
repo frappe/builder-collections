@@ -14,14 +14,28 @@ from frappe.utils.caching import request_cache
 from pypika import CustomFunction
 from pypika.enums import JSONOperators
 from pypika.functions import Cast
-from pypika.terms import BasicCriterion, ValueWrapper
+from pypika.terms import BasicCriterion, Criterion, ValueWrapper
 
-from builder_collections.collections.registry import ENTRY_DOCTYPE, FIELD_DOCTYPE
+from builder_collections.collections.registry import (
+	COLLECTION_DOCTYPE,
+	ENTRY_DOCTYPE,
+	FIELD_DOCTYPE,
+	get_collection_doctype,
+)
 
 ENTRY_COLUMNS = frozenset(
 	{"name", "title", "slug", "published", "modified", "creation", "owner", "modified_by"}
 )
 REFERENCE_TYPES = ("Link", "Table MultiSelect")
+# a reference holds an entry's name, a hash, so a filter on it matches the entries it names
+REFERENCE_OPERATORS = {
+	"=": "in",
+	"!=": "not in",
+	"in": "in",
+	"not in": "not in",
+	"like": "in",
+	"not like": "not in",
+}
 CHECKED = frozenset({1, "1", "true", "Yes"})
 JSONRemove = CustomFunction("JSON_REMOVE", ["json", "path"])
 JSONExtractPath = CustomFunction("jsonb_extract_path", ["json", "key"])
@@ -102,12 +116,32 @@ def normalize_filters(filters):
 
 
 def get_condition(schema, fieldname: str, operator: str, value):
-	fieldtype = get_fieldtype(schema, fieldname)
-	if fieldtype == "Table MultiSelect":
-		frappe.throw(_("{0} holds several entries, so it cannot be a filter.").format(fieldname))
+	field = get_field(schema, fieldname)
+	if field.fieldtype == "Table MultiSelect":
+		frappe.throw(_("{0} holds several entries. It cannot be a filter.").format(fieldname))
 	if operator not in CONDITIONS:
 		frappe.throw(_("Filters cannot use {0}.").format(operator))
-	return CONDITIONS[operator](get_data_term(fieldname, fieldtype), to_query_value(fieldtype, value))
+	term = get_data_term(fieldname, field.fieldtype)
+	if field.fieldtype == "Link" and operator in REFERENCE_OPERATORS and is_owned(field.options):
+		names = get_entry_names(field.options, value, operator.endswith("like"))
+		return CONDITIONS[REFERENCE_OPERATORS[operator]](term, names or [""])
+	return CONDITIONS[operator](term, to_query_value(field.fieldtype, value))
+
+
+def is_owned(collection: str | None) -> bool:
+	return bool(collection) and get_collection_doctype(collection) == COLLECTION_DOCTYPE
+
+
+def get_entry_names(collection: str, value, is_like: bool = False) -> list[str]:
+	"""The entries of `collection` that a filter names, by title as the list's picker shows them, or by name."""
+	values = value if isinstance(value, list | tuple) else [value]
+	entry = frappe.qb.DocType(ENTRY_DOCTYPE)
+	if is_like:
+		match = Criterion.any(Lower(entry.title).like(str(item).lower()) for item in values)
+	else:
+		match = entry.title.isin(values) | entry.name.isin(values)
+	query = frappe.qb.from_(entry).select(entry.name).where((entry.collection == collection) & match)
+	return [row[0] for row in query.run()]
 
 
 def to_query_value(fieldtype: str, value):
@@ -120,10 +154,14 @@ def to_query_value(fieldtype: str, value):
 
 
 def get_fieldtype(schema, fieldname: str) -> str:
-	fieldtype = next((field.fieldtype for field in schema.fields if field.fieldname == fieldname), None)
-	if not fieldtype:
+	return get_field(schema, fieldname).fieldtype
+
+
+def get_field(schema, fieldname: str):
+	field = next((field for field in schema.fields if field.fieldname == fieldname), None)
+	if not field:
 		frappe.throw(_("This collection has no field {0}.").format(fieldname))
-	return fieldtype
+	return field
 
 
 def get_data_term(fieldname: str, fieldtype: str):

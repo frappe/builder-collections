@@ -25,7 +25,8 @@
 			@click="navigate([collection.name, 'entries', 'new'])" />
 	</CollectionsHeader>
 
-	<EntryList ref="entryList" :collection="collection" :navigate="navigate" />
+	<EntryList ref="entryList" :collection="collection" :navigate="navigate" @import="isImporting = true" />
+	<ImportDialog v-model:open="isImporting" :collection="collection" :navigate="navigate" />
 </template>
 
 <script setup lang="ts">
@@ -34,6 +35,8 @@ import { Button, Dropdown } from "frappe-ui";
 import { ref } from "vue";
 import CollectionsHeader from "../CollectionsHeader.vue";
 import { getDeskUrl, isMapped, useTemplatePageHref, type Collection, type Navigate } from "../collections";
+import ImportDialog from "../collection/ImportDialog.vue";
+import { accessResource } from "../resources";
 import EntryList from "./EntryList.vue";
 
 const props = defineProps<{ collection: Collection; navigate: Navigate }>();
@@ -54,5 +57,12 @@ const moreOptions = [
 		icon: lucideIcon("lucide-layout-template"),
 		onClick: () => templatePageHref && window.location.assign(templatePageHref),
 	},
+	{
+		label: "Import…",
+		icon: lucideIcon("lucide-download"),
+		condition: () => !isMapped(props.collection) && Boolean(accessResource.data?.can_import),
+		onClick: () => (isImporting.value = true),
+	},
 ];
+const isImporting = ref(false);
 </script>

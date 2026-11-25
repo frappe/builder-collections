@@ -20,14 +20,13 @@ The collection makes its template page and owns its URL. Change the URL in the c
 
 A System Manager or a Website Manager sets the access roles. These roles create collections and use every owned collection.
 
-### Blog import
+### Import
 
-Imports the posts of a blog into an owned collection. Each post becomes a draft entry, and the app copies the post's images to the site. A post is skipped when the collection already has its slug, so a second import adds only the new posts.
+Imports entries into an owned collection, from a blog or website (by its feed, or by its pages when it has none), a CSV, a WordPress export or a Medium export. Each record becomes a draft entry, and the app copies the images to the site. An entry whose slug the collection has is skipped, or updated if you choose.
 
-- **Feed.** An RSS or Atom feed. Medium, Substack, Ghost, WordPress and most static site generators publish one.
-- **Scrape recipe.** For a blog with no feed. Bob writes CSS selectors for the post links, the next index page, and the post fields. The server runs the recipe. Bob never copies the post text.
+The import checks before it starts. A required field needs a column or one value for every entry. A reference, such as an author, matches entries by title. For a name with no entry, you choose: create the entry, or use one entry for all.
 
-Ask Bob in the dashboard chat, and approve the import that Bob proposes. Or make a **Builder Collection Import** record in Desk with a collection and a source, such as `{"type": "feed", "url": "https://example.com/index.xml"}`. The import runs in the background, and the record shows the counts and a log. Only a System Manager or a Website Manager can import.
+Open the New Collection menu and pick **Import from…**, or pick **Import…** in a collection's menu. For a website with no feed, the import works out where each post's parts are. If it gets them wrong, give Bob the site's address in the dashboard chat, and approve the import that Bob proposes. The header shows the imports while they run.
 
 ### Requirements
 

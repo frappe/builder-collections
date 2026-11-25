@@ -21,7 +21,7 @@ class FakeResponse:
 
 
 class FakeSession:
-	def __init__(self, pages: dict[str, tuple[str | bytes, str]]):
+	def __init__(self, pages: dict[str, tuple[str | bytes, str] | int]):
 		self.pages = pages
 		self.requested: list[str] = []
 
@@ -29,16 +29,20 @@ class FakeSession:
 		self.requested.append(url)
 		if url not in self.pages:
 			return FakeResponse(url, status_code=404)
+		if isinstance(self.pages[url], int):
+			return FakeResponse(url, status_code=self.pages[url])
 		body, content_type = self.pages[url]
 		return FakeResponse(url, body.encode() if isinstance(body, str) else body, content_type)
 
 
-def serve(test, pages: dict[str, tuple[str | bytes, str]]) -> FakeSession:
-	"""Serves `pages` for the rest of the test, with no wait between scrape requests."""
+def serve(test, pages: dict[str, tuple[str | bytes, str] | int]) -> FakeSession:
+	"""Serves `pages` for the rest of the test, with no wait between scrape requests. A page that is a
+	number answers with that status, such as 403 for a bot check."""
 	session = FakeSession(pages)
 	for target, value in (
-		("builder_collections.blog_import.sources.base.public_session", lambda: session),
-		("builder_collections.blog_import.sources.scrape.ScrapedSite.request_delay", 0),
+		("builder_collections.imports.sources.base.public_session", lambda: session),
+		("builder_collections.imports.sources.scrape.ScrapedSite.request_delay", 0),
+		("builder_collections.imports.sources.feed.FeedSource.request_delay", 0),
 	):
 		patcher = patch(target, value)
 		patcher.start()

@@ -40,8 +40,8 @@ class TestCollection(CollectionsTestCase):
 			[field["fieldname"] for field in meta["fields"] if field["in_standard_filter"]],
 			["title", "author"],
 		)
-		# a list's reference filter searches the entries, as no DocType holds one collection's entries
-		self.assertEqual(meta["fields"][-1]["options"], ENTRY_DOCTYPE)
+		# a list's reference filter searches the collection it links to
+		self.assertEqual(meta["fields"][-1]["options"], target.name)
 
 	def test_a_new_url_moves_the_template_page(self):
 		collection = self.make_collection(url="Blog Posts")

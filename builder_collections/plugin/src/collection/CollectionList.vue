@@ -4,11 +4,11 @@
 		<div class="flex gap-px">
 			<Button
 				variant="solid"
-				:class="{ 'rounded-r-none': canMap }"
+				:class="{ 'rounded-r-none': hasMoreWays }"
 				:icon-left="lucideIcon('lucide-plus')"
 				label="New Collection"
 				@click="navigate(['new'])" />
-			<Dropdown v-if="canMap" :options="createOptions" align="end">
+			<Dropdown v-if="hasMoreWays" :options="createOptions" align="end">
 				<template #trigger>
 					<Button
 						variant="solid"
@@ -19,6 +19,7 @@
 			</Dropdown>
 		</div>
 	</CollectionsHeader>
+	<ImportDialog v-model:open="isImporting" :navigate="navigate" />
 
 	<div class="flex min-h-0 flex-1 flex-col">
 		<div class="flex shrink-0 items-center gap-2 px-5 py-2.5">
@@ -62,12 +63,12 @@
 					v-if="isFiltered"
 					icon="lucide-database"
 					title="No collections found"
-					description="Clear the filters to see all records." />
+					description="Clear the filters to see all." />
 				<EmptyState
 					v-else
 					icon="lucide-database"
-					title="No collections created"
-					description="Create your first collection to get started.">
+					title="No collections yet"
+					description="Create one to start.">
 					<Button
 						:icon-left="lucideIcon('lucide-plus')"
 						label="Create"
@@ -89,6 +90,7 @@ import { computed, ref } from "vue";
 import CollectionsHeader from "../CollectionsHeader.vue";
 import { collections, isMapped, type Collection, type Navigate } from "../collections";
 import EmptyState from "../list/EmptyState.vue";
+import ImportDialog from "./ImportDialog.vue";
 import FilterButton from "../list/FilterButton.vue";
 import { isComplete, matchesCondition, type Condition } from "../list/filters";
 import QuickFilter from "../list/QuickFilter.vue";
@@ -98,8 +100,11 @@ import SortButton from "../list/SortButton.vue";
 
 const props = defineProps<{ navigate: Navigate }>();
 
-// only a manager maps an existing DocType
+// only a manager maps an existing DocType. Importing follows the import DocType's permissions
 const canMap = computed(() => Boolean(accessResource.data?.is_manager));
+const canImport = computed(() => Boolean(accessResource.data?.can_import));
+const hasMoreWays = computed(() => canMap.value || canImport.value);
+const isImporting = ref(false);
 const createOptions = [
 	{
 		group: "Create",
@@ -108,8 +113,15 @@ const createOptions = [
 			{
 				label: "New collection",
 				icon: lucideIcon("lucide-plus"),
-				description: "Start with blank fields",
+				description: "Start empty",
 				onClick: () => props.navigate(["new"]),
+			},
+			{
+				label: "Import from…",
+				icon: lucideIcon("lucide-download"),
+				description: "From a blog, a file or an export",
+				condition: () => canImport.value,
+				onClick: () => (isImporting.value = true),
 			},
 		],
 	},
@@ -120,7 +132,8 @@ const createOptions = [
 			{
 				label: "Map a DocType",
 				icon: lucideIcon("lucide-link"),
-				description: "Show an existing DocType's records",
+				description: "Show a DocType's records",
+				condition: () => canMap.value,
 				onClick: () => props.navigate(["map"]),
 			},
 		],

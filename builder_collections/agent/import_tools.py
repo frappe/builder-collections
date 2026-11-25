@@ -1,7 +1,6 @@
 """Bob's tools to import a blog. Inspecting and trying run at once. Starting an import asks the user first,
 because it makes many entries and fetches many pages of another site."""
 
-from itertools import islice
 from urllib.parse import urlparse
 
 import frappe
@@ -9,17 +8,13 @@ from bs4 import BeautifulSoup
 from builder.ai.agent import pending
 
 from builder_collections.agent import as_json
-from builder_collections.agent.page_inspector import PageInspector
-from builder_collections.blog_import.importer import Importer
-from builder_collections.blog_import.sources import get_source
-from builder_collections.blog_import.sources.base import ImportedPost, fetch
-from builder_collections.blog_import.sources.scrape import ScrapedSite
 from builder_collections.collections import registry
 from builder_collections.collections.registry import ENTRY_DOCTYPE, IMPORT_DOCTYPE
-
-HTML_TYPES = ("text/html", "application/xhtml+xml")
-SAMPLE_POSTS = 3
-PREVIEW_CHARACTERS = 300
+from builder_collections.imports.importer import Importer
+from builder_collections.imports.page_inspector import PageInspector
+from builder_collections.imports.preview import HTML_TYPES, preview_source
+from builder_collections.imports.records import Column
+from builder_collections.imports.sources.base import fetch
 
 
 def inspect_page(ctx, args: dict) -> str:
@@ -33,45 +28,49 @@ def inspect_page(ctx, args: dict) -> str:
 
 
 def try_source(ctx, args: dict) -> str:
-	"""The first posts as the import would read them, so Bob can check the selectors before the user approves."""
-	source = get_source(args.get("source"))
-	result = {}
-	if isinstance(source, ScrapedSite):
-		post_urls, next_url = source.get_index_page(source.recipe.index_url)
-		result["first_index_page"] = {"post_links": len(post_urls), "next_page": next_url}
-	result["sample_posts"] = [describe_post(post) for post in islice(source.get_posts(), SAMPLE_POSTS)]
-	result["failures"] = source.failures
-	return as_json(result)
-
-
-def describe_post(post: ImportedPost) -> dict:
-	text = BeautifulSoup(post.body, "html.parser").get_text(" ", strip=True)
-	return {
-		"title": post.title,
-		"slug": post.slug,
-		"source_url": post.source_url,
-		"published_on": post.published_on,
-		"cover_image": post.cover_image,
-		"body_images": post.body.count("<img"),
-		"body_length": len(text),
-		"body_start": text[:PREVIEW_CHARACTERS],
-	}
+	"""So Bob can check the selectors before the user approves."""
+	return as_json(preview_source(args.get("source")))
 
 
 def request_start_import(ctx, args: dict) -> str | None:
+	"""Runs the import's check first, so Bob asks the user for what the posts lack before proposing."""
+	if not (
+		frappe.has_permission(IMPORT_DOCTYPE, "create") and frappe.has_permission(ENTRY_DOCTYPE, "create")
+	):
+		return pending.not_permitted(f"import posts into {args.get('collection')}")
 	collection = registry.get_collection(args.get("collection"))
 	if collection.is_mapped:
 		return f"DECLINED: {collection.label} is mapped, so its records change in Desk. Import into an owned collection."
 	config = args.get("source") or {}
-	get_source(config)
-	importer = Importer(collection, args.get("field_map") or None)
-	if not (
-		frappe.has_permission(IMPORT_DOCTYPE, "create") and frappe.has_permission(ENTRY_DOCTYPE, "create")
-	):
-		return pending.not_permitted(f"import posts into {collection.label}")
-	host = urlparse(config.get("url") or config.get("index_url")).netloc
-	fields = "".join(f", {post_field} to {fieldname}" for post_field, fieldname in importer.field_map.items())
-	summary = f"Import the posts from {host} into {collection.label} as drafts? Fields: title, slug{fields}."
-	payload = {"source": config, "collection": collection.name, "field_map": importer.field_map}
-	pending.request_confirmation(ctx, "blog_import_start", summary, payload)
+	preview = preview_source(config)
+	options = {key: args.get(key) or None for key in ("field_map", "defaults", "create_missing")}
+	importer = Importer(collection, [Column(**column) for column in preview["columns"]], **options)
+	if problems := importer.get_problems(preview):
+		return (
+			f"DECLINED: {' '.join(problems)} Ask the user, then call blog_import_start again with "
+			"defaults (one entry or value for every post) or create_missing (reference fields to fill "
+			"with new entries)."
+		)
+	pending.request_confirmation(
+		ctx,
+		"blog_import_start",
+		describe_import(config, collection, importer),
+		{
+			"source": config,
+			"collection": collection.name,
+			"field_map": importer.field_map,
+			"defaults": importer.defaults,
+			"create_missing": sorted(importer.create_missing),
+			"total": preview["count"],
+		},
+	)
 	return None
+
+
+def describe_import(config: dict, collection, importer: Importer) -> str:
+	host = urlparse(config.get("url") or config.get("index_url") or "").netloc or config.get("type")
+	fields = "".join(f", {column} to {fieldname}" for column, fieldname in importer.field_map.items())
+	creates = "".join(
+		f" New names in {fieldname} become entries." for fieldname in sorted(importer.create_missing)
+	)
+	return f"Import the posts from {host} into {collection.label} as drafts? Fields: title, slug{fields}.{creates}"

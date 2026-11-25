@@ -53,7 +53,7 @@
 					@close="openKey = ''"
 					@remove="removeOpenField(selectedField.key)" />
 				<p v-else class="m-auto text-center text-p-sm text-ink-gray-5">
-					Select a field to edit its properties.
+					Select a field to edit it.
 				</p>
 			</fieldset>
 		</TabPanel>
@@ -143,7 +143,7 @@ const removeOpenField = (key: string) => {
 
 const addressHint = computed(
 	() =>
-		`Each entry gets a page at ${url.value || `/${slugify(label.value) || "blog-posts"}`}/ and its slug.`,
+		`Entry pages: ${url.value || `/${slugify(label.value) || "blog-posts"}`}/ and its slug.`,
 );
 
 const deleteHint = computed(() =>

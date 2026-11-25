@@ -29,7 +29,7 @@ class TestAccess(CollectionsTestCase):
 	def test_only_a_manager_sets_roles_and_sees_them(self):
 		access = CollectionsAccess(EDITOR)
 
-		self.assertEqual(access.as_dict(), {"is_manager": False, "can_create": True})
+		self.assertEqual(access.as_dict(), {"is_manager": False, "can_create": True, "can_import": True})
 		with self.assertRaises(frappe.PermissionError):
 			set_access_roles([])
 

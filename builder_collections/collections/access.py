@@ -11,6 +11,7 @@ from frappe.permissions import AUTOMATIC_ROLES, setup_custom_perms
 from builder_collections.collections.registry import (
 	COLLECTION_DOCTYPE,
 	ENTRY_DOCTYPE,
+	IMPORT_DOCTYPE,
 	MAPPED_COLLECTION_DOCTYPE,
 )
 from builder_collections.collections.schema import FULL_ACCESS
@@ -32,8 +33,12 @@ class CollectionsAccess:
 	def can_create(self) -> bool:
 		return bool(frappe.has_permission(COLLECTION_DOCTYPE, "create", user=self.user))
 
+	@property
+	def can_import(self) -> bool:
+		return bool(frappe.has_permission(IMPORT_DOCTYPE, "create", user=self.user))
+
 	def as_dict(self) -> dict:
-		access = {"is_manager": self.is_manager, "can_create": self.can_create}
+		access = {"is_manager": self.is_manager, "can_create": self.can_create, "can_import": self.can_import}
 		if self.is_manager:
 			access.update(access_roles=get_access_roles(), assignable_roles=get_assignable_roles())
 		return access
@@ -96,6 +101,8 @@ def sync_all_collections(doc=None, method=None) -> None:
 	if doc and doc.parent != COLLECTION_DOCTYPE:
 		return
 	sync_roles(ENTRY_DOCTYPE, FULL_ACCESS)
+	# an import only makes entries, so whoever makes entries may import
+	sync_roles(IMPORT_DOCTYPE, FULL_ACCESS)
 	# only a manager makes a mapped collection, so the access roles only read them
 	sync_roles(MAPPED_COLLECTION_DOCTYPE, {"read": 1})
 

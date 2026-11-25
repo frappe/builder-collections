@@ -109,9 +109,7 @@ class OwnedSchema:
 		refused = set(change) - {"fieldname", *CHANGEABLE_PROPERTIES}
 		if refused:
 			frappe.throw(
-				_(
-					"Only the label, the required flag and the quick filter can change. Remove the field and add it again."
-				)
+				_("Only the label, required and quick filter can change. To change more, add a new field.")
 			)
 		row = self.find_field(change.get("fieldname"))
 		row.update({key: change[key] for key in CHANGEABLE_PROPERTIES if key in change})
@@ -228,9 +226,7 @@ class MappedSchema:
 	def validate_slug_field(self, meta) -> None:
 		field = meta.get_field(self.slug_field)
 		if self.slug_field != "name" and not (field and field.unique):
-			frappe.throw(
-				_("The slug field must be unique, so each URL finds one record. Pick another or use name.")
-			)
+			frappe.throw(_("The slug field must be unique. Pick another, or use name."))
 
 	def add_published_field(self) -> None:
 		"""A Custom Field, which Frappe keeps through the other app's updates."""

@@ -31,14 +31,26 @@ SOURCE = {
 	"description": 'A feed: {"type": "feed", "url": ...}. A scrape recipe: {"type": "scrape", "index_url": the '
 	'page that lists posts, "post_links": a CSS selector of the links to posts, "next_page": a CSS selector of '
 	'the link to the next index page (optional), "max_pages": up to 50 (default 10), "fields": {"title": ..., '
-	'"body": ..., "published_on": ..., "cover_image": ...}}. Each field is a CSS selector on a post page. End it '
-	'with @attribute to read an attribute, such as "time@datetime" or "meta[property=\'og:image\']@content". '
-	"title and body are required. body keeps the element's inner HTML.",
+	'"body": ..., "excerpt": ..., "published_on": ..., "cover_image": ..., "author": ..., "tags": ...}}. Each '
+	"field is a CSS selector on a post page. End it with @attribute to read an attribute, such as "
+	'"time@datetime" or "meta[property=\'og:image\']@content". title and body are required. body keeps the '
+	"element's inner HTML, and tags reads every element the selector finds.",
 }
 FIELD_MAP = {
 	"type": "object",
-	"description": "Optional. Post field (body, cover_image, published_on) to the collection's fieldname. "
-	"Left out, each goes to the first field of a fitting type: Text Editor, Attach Image, Date.",
+	"description": "Optional. Column (from blog_import_try_source's columns) to the collection's fieldname. "
+	"Left out, each column goes to the field with its name, else to a field of a fitting type.",
+}
+DEFAULTS = {
+	"type": "object",
+	"description": "Optional. Fieldname to one value for every post that has none, such as a required field "
+	"no column fills. A reference takes an entry's name or title. With the field in create_missing, a new "
+	"name becomes one new entry.",
+}
+CREATE_MISSING = {
+	"type": "array",
+	"items": {"type": "string"},
+	"description": "Optional. Reference fields, such as author, whose names with no entry become new entries.",
 }
 
 # each step's line in the chat: (while running, once done)
@@ -235,6 +247,8 @@ def get_tools() -> list[Tool]:
 					"description": "The collection's name, from collections_list.",
 				},
 				"field_map": FIELD_MAP,
+				"defaults": DEFAULTS,
+				"create_missing": CREATE_MISSING,
 			},
 			["source", "collection"],
 		),

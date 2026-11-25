@@ -1,3 +1,26 @@
 /* The editor already loads frappe-ui's styles and fonts. This adds only the classes the plugin uses. */
 @tailwind components;
 @tailwind utilities;
+
+/* the import dialog's bar for an import whose count is not known yet */
+@layer components {
+	.import-progress-slide {
+		animation: import-progress-slide 1.4s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+	}
+}
+
+@keyframes import-progress-slide {
+	from {
+		transform: translateX(-100%);
+	}
+	to {
+		transform: translateX(300%);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.import-progress-slide {
+		animation: none;
+		transform: translateX(100%);
+	}
+}

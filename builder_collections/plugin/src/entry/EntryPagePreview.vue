@@ -100,7 +100,7 @@ const restoreScroll = () => frame.value?.contentWindow?.scrollTo(0, scrollTop);
 const readFailure = async (response: Response) => {
 	const body = await response.json().catch(() => ({}));
 	const [first] = JSON.parse(body._server_messages ?? "[]");
-	return first ? JSON.parse(first).message : `The preview could not load (${response.status}).`;
+	return first ? JSON.parse(first).message : `The preview failed (${response.status}).`;
 };
 
 let latest = 0;
