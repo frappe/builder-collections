@@ -83,3 +83,15 @@ class TestCollectionImport(CollectionsTestCase):
 		again.reload()
 		# the posts the first run imported are skipped, so only failures are tried again
 		self.assertEqual((again.imported, again.skipped), (0, first.imported + first.skipped))
+
+	def test_deleting_the_collection_deletes_its_imports(self):
+		done = self.make_import()
+		done.db_set("status", "Done")
+		self.delete_collection(self.collection.name)
+		self.assertFalse(frappe.db.exists(IMPORT_DOCTYPE, done.name))
+
+	def test_a_collection_with_a_running_import_is_not_deleted(self):
+		self.make_import()
+		with self.assertRaisesRegex(frappe.ValidationError, "is running"):
+			self.delete_collection(self.collection.name)
+		self.assertTrue(frappe.db.exists(self.collection.doctype, self.collection.name))

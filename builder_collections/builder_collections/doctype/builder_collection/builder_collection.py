@@ -5,10 +5,11 @@
 `Builder Collection Entry`. Making one runs no DDL."""
 
 import frappe
+from frappe import _
 
 from builder_collections.collections.collection import CollectionBase
 from builder_collections.collections.entries import clear_referencing_fields
-from builder_collections.collections.registry import COLLECTION_DOCTYPE, ENTRY_DOCTYPE
+from builder_collections.collections.registry import COLLECTION_DOCTYPE, ENTRY_DOCTYPE, IMPORT_DOCTYPE
 from builder_collections.collections.schema import PREFIX, OwnedSchema
 
 
@@ -53,6 +54,15 @@ class BuilderCollection(CollectionBase):
 
 	def on_update(self):
 		clear_referencing_fields()
+
+	def on_trash(self):
+		"""Its imports go too. A running import would write into a deleted collection, so it waits."""
+		imports = frappe.get_all(IMPORT_DOCTYPE, filters={"collection": self.name}, fields=["name", "status"])
+		if any(row.status in ("Queued", "Running") for row in imports):
+			frappe.throw(_("An import into {0} is running. Delete the collection after it ends.").format(self.label))
+		for row in imports:
+			frappe.delete_doc(IMPORT_DOCTYPE, row.name, ignore_permissions=True)
+		super().on_trash()
 
 	def make_schema(self) -> None:
 		"""The fields are rows of this collection already, and its entries need no table of their own."""

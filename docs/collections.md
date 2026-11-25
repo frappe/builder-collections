@@ -18,6 +18,7 @@ Both controllers extend `CollectionBase` (`collections/collection.py`). It owns 
   - `validate` normalizes the URL (`blog`, `/blog/` and ` /Blog ` all become `/blog`) and moves the template page when the URL changes.
   - `after_insert` makes the template page first, then calls `make_schema()`. A mapped schema can add a Custom Field, which runs DDL and commits. If the page is refused, nothing is left behind.
   - `on_trash` clears `template_page`, deletes the page, then deletes the schema.
+  - An owned collection's `on_trash` first deletes its imports. It refuses while one of them is queued or running, because that import would write into a deleted collection.
 - `assert_name_free()`: a name must not be in both tables.
 
 Each kind gives its own `schema` property, `make_schema()` and `entry_doctype`, the DocType that holds its entries.
