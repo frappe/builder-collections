@@ -8,6 +8,7 @@ These documents explain how the Builder Collections works, for the people who ch
 | [pages.md](pages.md) | How pages get entries: the `builder_page_data` hook, Collection Lists, drafts and publishing, and the entry preview |
 | [plugin.md](plugin.md) | The Builder plugin: the dashboard screens, the editor items, the data layer, live updates, and the build |
 | [bob.md](bob.md) | What Bob, Builder's AI agent, can do in the app: tools, approvals, and context |
+| [blog_import.md](blog_import.md) | The blog import: sources, the import run, and how images are copied |
 | [decisions.md](decisions.md) | The design decisions, with the options that were refused |
 | [development.md](development.md) | How to run, test, build, and ship |
 
@@ -46,11 +47,13 @@ builder_collections/
   entries_api.py            whitelisted methods for the plugin: a collection's entries
   hooks.py                  Builder hooks, Builder Page guards, role sync
   builder_collections/doctype/      Builder Collection (+ Builder Collection Field), Builder Collection Entry,
-                            Builder Mapped Collection (+ Builder Mapped Collection Field)
+                            Builder Mapped Collection (+ Builder Mapped Collection Field),
+                            Builder Collection Import
   collections/              the model: registry, schema, entries, template page, page reads, access
-  agent/                    Bob's collection tools, approvals, and context
+  agent/                    Bob's collection and import tools, approvals, and context
+  blog_import/              the blog import: the importer, and the feed and scrape sources
   patches/                  list settings, and the move of old collections into Builder Collection Entry
-  tests/                    82 tests, run on a test site
+  tests/                    112 tests, run on a test site (tests/blog_import/ for the import)
   plugin/                   the Builder plugin (Vue)
     src/                    entry point, the Collections view, data layer (resources.ts), model (collections.ts)
     src/collection/         the collections list, the collection editor, Map a DocType

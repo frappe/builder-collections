@@ -11,7 +11,16 @@ DASHBOARD = (
 	"except what deletes data: deleting a collection or entries, and removing fields, ask the user first. Each "
 	"collection's template_page, from collections_list, is the page that shows one entry. Its "
 	"blocks read the entry through keys like builder_collections.entry.<fieldname>. To change it, or build "
-	"it while it is empty, call work_on_page with it, as with any other page."
+	"it while it is empty, call work_on_page with it, as with any other page. "
+	"To import a user's blog posts into a collection, use the blog_import_ "
+	"tools, not read_url or collections_save_entry: they copy each post's HTML and images exactly, and you "
+	"never retype a post. 1. Call blog_import_inspect_page on the blog's index page. If it lists a feed, try "
+	"that first, as a feed source. 2. Otherwise inspect one post page too, and write a scrape recipe from "
+	"the selectors you got. 3. Call blog_import_try_source and fix the selectors until title, body and date "
+	"are right in every sample. 4. Pick or create an owned collection with a Text Editor field for the body "
+	"(and Attach Image and Date fields if the posts have them). 5. Call blog_import_start. The user approves "
+	"it, and the import runs in the background. A site that builds its pages with JavaScript has no posts in "
+	"its HTML: then ask the user for the blog's feed URL. Import only blogs the user owns or may copy."
 )
 
 

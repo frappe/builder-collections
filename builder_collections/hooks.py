@@ -16,6 +16,7 @@ builder_agent_actions = {
 	"collections_change_fields": "builder_collections.agent.actions.apply_change_fields",
 	"collections_delete": "builder_collections.agent.actions.apply_delete_collection",
 	"collections_delete_entries": "builder_collections.agent.actions.apply_delete_entries",
+	"blog_import_start": "builder_collections.agent.actions.apply_start_import",
 }
 
 doc_events = {

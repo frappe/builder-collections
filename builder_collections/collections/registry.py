@@ -13,6 +13,7 @@ COLLECTION_DOCTYPES = (COLLECTION_DOCTYPE, MAPPED_COLLECTION_DOCTYPE)
 # every owned collection keeps its entries here, and its fields as rows of the collection
 ENTRY_DOCTYPE = "Builder Collection Entry"
 FIELD_DOCTYPE = "Builder Collection Field"
+IMPORT_DOCTYPE = "Builder Collection Import"
 LIST_FIELDS = ("name", "label", "url", "template_page")
 
 

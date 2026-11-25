@@ -14,7 +14,7 @@ The app uses three Builder hooks. `builder_agent_context` is on Builder's `devel
 | Hook | Value | Does |
 | --- | --- | --- |
 | `builder_agent_tools` | `builder_collections.agent.tools.get_tools` | Adds the `collections_` tools to Bob's registry |
-| `builder_agent_actions` | `collections_change_fields`, `collections_delete`, `collections_delete_entries` | The methods that run when the user approves a proposal |
+| `builder_agent_actions` | `collections_change_fields`, `collections_delete`, `collections_delete_entries`, `blog_import_start` | The methods that run when the user approves a proposal |
 | `builder_agent_context` | `builder_collections.agent.context.get_agent_context` | Text that Bob reads with each turn |
 
 ## The tools
@@ -33,6 +33,9 @@ The app uses three Builder hooks. `builder_agent_context` is on Builder's `devel
 | `collections_get_entry` | server | One entry with all its fields |
 | `collections_save_entry` | server | Creates or changes an owned entry. Runs at once |
 | `collections_delete_entries` | terminal | Proposes a delete. The user approves it |
+| `blog_import_inspect_page` | server | Reads one page of a blog: its feeds, groups of post links, next page links, meta and time tags |
+| `blog_import_try_source` | server | Reads the first 3 posts of a feed or a scrape recipe, as the import would |
+| `blog_import_start` | terminal | Proposes an import into an owned collection. The user approves it |
 
 A **server** tool runs its handler and gives the result to Bob. A **terminal** tool can end the turn with a card for the user to approve. A terminal tool may also return a string, so it acts at once when no approval is needed.
 
@@ -45,6 +48,7 @@ Only what deletes data asks first. Everything else runs at once.
 | Delete a collection | Create a collection |
 | Remove fields, with their values | Add or change fields |
 | Delete entries | Map a DocType |
+| Import a blog | |
 | | Create or change an entry |
 
 A proposal calls `pending.request_confirmation(ctx, kind, summary, payload)`. Builder saves the card with the turn and ends it. When the user approves, Builder calls the method for `kind` from `builder_agent_actions`. These methods are in `agent/actions.py`. Each runs as the user, through the app's own API, so the same permission checks apply. Each returns a line for the chat, such as "Deleted 3 entries."

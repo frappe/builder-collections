@@ -20,6 +20,15 @@ The collection makes its template page and owns its URL. Change the URL in the c
 
 A System Manager or a Website Manager sets the access roles. These roles create collections and use every owned collection.
 
+### Blog import
+
+Imports the posts of a blog into an owned collection. Each post becomes a draft entry, and the app copies the post's images to the site. A post is skipped when the collection already has its slug, so a second import adds only the new posts.
+
+- **Feed.** An RSS or Atom feed. Medium, Substack, Ghost, WordPress and most static site generators publish one.
+- **Scrape recipe.** For a blog with no feed. Bob writes CSS selectors for the post links, the next index page, and the post fields. The server runs the recipe. Bob never copies the post text.
+
+Ask Bob in the dashboard chat, and approve the import that Bob proposes. Or make a **Builder Collection Import** record in Desk with a collection and a source, such as `{"type": "feed", "url": "https://example.com/index.xml"}`. The import runs in the background, and the record shows the counts and a log. Only a System Manager or a Website Manager can import.
+
 ### Requirements
 
 The `builder` app on the `app-plugins` branch or later, which has the `builder_page_data` hook.

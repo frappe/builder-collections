@@ -5,6 +5,7 @@ import frappe
 
 from builder_collections import api
 from builder_collections.collections import registry
+from builder_collections.collections.registry import IMPORT_DOCTYPE
 
 
 def apply_change_fields(payload: dict) -> str:
@@ -23,3 +24,19 @@ def apply_delete_entries(payload: dict) -> str:
 	for entry in payload["entries"]:
 		frappe.delete_doc(doctype, entry)
 	return f"Deleted {len(payload['entries'])} entries."
+
+
+def apply_start_import(payload: dict) -> str:
+	collection_import = frappe.get_doc(
+		{
+			"doctype": IMPORT_DOCTYPE,
+			"collection": payload["collection"],
+			"source": frappe.as_json(payload["source"]),
+			"field_map": frappe.as_json(payload["field_map"]),
+		}
+	).insert()
+	label = registry.get_collection(payload["collection"]).label
+	return (
+		f"Started the import into {label}. It runs in the background, and the posts arrive as drafts. "
+		f"Progress shows in {IMPORT_DOCTYPE} {collection_import.name}."
+	)

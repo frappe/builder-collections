@@ -2,7 +2,7 @@
 
 from builder.ai.agent.registry import Tool
 
-from builder_collections.agent import collection_tools, entry_tools
+from builder_collections.agent import collection_tools, entry_tools, import_tools
 
 COLLECTION = {
 	"type": "string",
@@ -26,6 +26,20 @@ FIELDS = {
 	},
 }
 
+SOURCE = {
+	"type": "object",
+	"description": 'A feed: {"type": "feed", "url": ...}. A scrape recipe: {"type": "scrape", "index_url": the '
+	'page that lists posts, "post_links": a CSS selector of the links to posts, "next_page": a CSS selector of '
+	'the link to the next index page (optional), "max_pages": up to 50 (default 10), "fields": {"title": ..., '
+	'"body": ..., "published_on": ..., "cover_image": ...}}. Each field is a CSS selector on a post page. End it '
+	'with @attribute to read an attribute, such as "time@datetime" or "meta[property=\'og:image\']@content". '
+	"title and body are required. body keeps the element's inner HTML.",
+}
+FIELD_MAP = {
+	"type": "object",
+	"description": "Optional. Post field (body, cover_image, published_on) to the collection's fieldname. "
+	"Left out, each goes to the first field of a fitting type: Text Editor, Attach Image, Date.",
+}
 
 # each step's line in the chat: (while running, once done)
 LABELS = {
@@ -39,6 +53,9 @@ LABELS = {
 	"collections_get_entry": ("Reading an entry", "Read an entry"),
 	"collections_save_entry": ("Saving an entry", "Saved an entry"),
 	"collections_delete_entries": ("Proposing to delete entries", "Proposed to delete entries"),
+	"blog_import_inspect_page": ("Reading the page", "Read the page"),
+	"blog_import_try_source": ("Trying the first posts", "Tried the first posts"),
+	"blog_import_start": ("Proposing the import", "Proposed the import"),
 }
 
 
@@ -184,5 +201,41 @@ def get_tools() -> list[Tool]:
 			entry_tools.request_delete_entries,
 			{"collection": COLLECTION, "entries": {"type": "array", "items": {"type": "string"}}},
 			["collection", "entries"],
+		),
+		tool(
+			"blog_import_inspect_page",
+			"server",
+			"Read one page of a blog the user wants to import, for writing a source: its feeds, groups of post "
+			"links with a selector each, next page links, meta tags, time tags and the elements that may hold "
+			"the post. Use it on the index page, then on one post page.",
+			import_tools.inspect_page,
+			{"url": {"type": "string"}},
+			["url"],
+		),
+		tool(
+			"blog_import_try_source",
+			"server",
+			"Read the first 3 posts of a source as the import would: title, slug, date, cover, and the start of "
+			"the body. For a recipe, also the post link count on the first index page and the next page. Fix "
+			"the selectors until every field is right.",
+			import_tools.try_source,
+			{"source": SOURCE},
+			["source"],
+		),
+		tool(
+			"blog_import_start",
+			"terminal",
+			"Propose importing every post of a tried source into an owned collection, as drafts. The user "
+			"approves it. Posts whose slug the collection already has are skipped.",
+			import_tools.request_start_import,
+			{
+				"source": SOURCE,
+				"collection": {
+					"type": "string",
+					"description": "The collection's name, from collections_list.",
+				},
+				"field_map": FIELD_MAP,
+			},
+			["source", "collection"],
 		),
 	]
