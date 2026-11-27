@@ -68,7 +68,8 @@ export const getEntryFieldBlock = (field: Field) => {
 	return showWhenSet(getFieldBlock(field, key, "h1"), field, key);
 };
 
-/** One block for each field a page can show, in field order. */
+/** One block for each field a page can show, in field order. collections/template_page.py makes the same block
+ * for a new template page, so change both. */
 export const getEntryBlock = (fields: Field[]) => ({
 	element: "div",
 	blockName: "Entry Details",

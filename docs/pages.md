@@ -96,7 +96,7 @@ Not supported yet: a sort other than newest first, and lists inside a Builder Co
 
 The plugin makes these blocks (`plugin/src/editor/entryBlocks.ts`). The server does not know about them. It only gives the data.
 
-- **Entry Details.** A column with one block per shown field, in field order. A new, empty template page gets it at once.
+- **Entry Details.** A column with one block per shown field, in field order. A new template page starts with it: `make_template_page` builds the same block on the server.
 - **One field.** The Insert panel's "Fields" group has one template per shown field.
 - **Which fields show.** Data, Small Text, Text Editor, Attach Image, Date and Int. Not the slug, not Check, and not references, because a reference holds only names.
 - **Bindings.** A text block binds `innerHTML` to `builder_collections.entry.<field>`. An image binds `src`. The title is an `h1`.

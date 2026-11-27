@@ -16,7 +16,7 @@ Both controllers extend `CollectionBase` (`collections/collection.py`). It owns 
 - `update_fields(add, change, remove, order)`: checks write permission, asks the schema, then calls `notify_update()` so open views reload (see [plugin.md](plugin.md#live-updates)).
 - The lifecycle:
   - `validate` normalizes the URL (`blog`, `/blog/` and ` /Blog ` all become `/blog`) and moves the template page when the URL changes.
-  - `after_insert` makes the template page first, then calls `make_schema()`. A mapped schema can add a Custom Field, which runs DDL and commits. If the page is refused, nothing is left behind.
+  - `after_insert` makes the template page first, with Entry Details for the collection's fields, then calls `make_schema()`. A mapped schema can add a Custom Field, which runs DDL and commits. If the page is refused, nothing is left behind.
   - `on_trash` clears `template_page`, deletes the page, then deletes the schema.
   - An owned collection's `on_trash` first deletes its imports. It refuses while one of them is queued or running, because that import would write into a deleted collection.
 - `assert_name_free()`: a name must not be in both tables.

@@ -19,7 +19,7 @@ Keep content, such as blog posts, team members or products, in collections. Each
 
 - Each collection has a template page, at its address followed by the entry's slug, such as `/blog/hello-world`.
 - **Actions → Edit Template Page** opens that page in the editor, on the entry you are editing.
-- An empty template page starts with **Entry Details**, one block for each field. To add a single field, drag it from the **Fields** group of the add panel.
+- A new template page starts with **Entry Details**, one block for each field. To add a single field, drag it from the **Fields** group of the add panel.
 - In the editor toolbar, the eye picks the entry to preview, and the pencil edits it.
 - A block shows a field through the key `builder_collections.entry.<field>`.
 

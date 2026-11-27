@@ -26,6 +26,28 @@ class TestCollection(CollectionsTestCase):
 		self.assertEqual(collection.url, "/" + collection.label.lower().replace(" ", "-"))
 		self.assertEqual((page.route, page.published), (f"{collection.url.strip('/')}/:slug", 0))
 
+	def test_a_new_template_page_shows_the_entry(self):
+		fields = [
+			{"label": "Body", "fieldtype": "Text Editor"},
+			{"label": "Cover", "fieldtype": "Attach Image"},
+			{"label": "Count", "fieldtype": "Int"},
+		]
+		page = frappe.get_doc("Builder Page", self.make_collection(fields).template_page)
+
+		root = frappe.parse_json(page.draft_blocks)[0]
+		details = root["children"][0]
+		title, body, cover, count = details["children"]
+		self.assertEqual((root["originalElement"], details["blockName"]), ("body", "Entry Details"))
+		# slug and the published flag get no block
+		self.assertEqual([child["blockName"] for child in details["children"]], ["Title", "Body", "Cover", "Count"])
+		self.assertEqual(title["element"], "h1")
+		self.assertEqual(title["dynamicValues"][0]["key"], "builder_collections.entry.title")
+		self.assertEqual(title["visibilityCondition"]["key"], "builder_collections.entry.title")
+		self.assertEqual(body["originalElement"], "__raw_html__")
+		self.assertEqual((cover["element"], cover["dynamicValues"][0]["property"]), ("img", "src"))
+		# a number of 0 would hide, so numbers always show
+		self.assertNotIn("visibilityCondition", count)
+
 	def test_a_list_shows_the_title_and_filters_by_title_and_references(self):
 		target = self.make_collection()
 		collection = self.make_collection([{"label": "Author", "fieldtype": "Link", "options": target.name}])

@@ -121,7 +121,7 @@ See [imports.md](imports.md). `collection/ImportDialog.vue` is one Dialog with f
 `editor/templatePage.ts`, through `useTemplateCollection()`, which finds the collection whose `template_page` is the open page.
 
 - **Entry Details** and the **Fields** group (see [pages.md](pages.md#template-page-blocks)).
-- **First fill.** A template page that opens with no blocks gets Entry Details. The plugin waits until Builder clears `pageStore.settingPage`, so the block never lands on a page that is still loading. Each page is checked once per editor session, so a page the user empties stays empty.
+- A new template page already has Entry Details, from the server (see [pages.md](pages.md#template-page-blocks)). `editor/entryBlocks.ts` and `collections/template_page.py` build the same block, so a change goes in both.
 - **Preview entry picker** (`editor/PreviewEntry.vue`). An eye in the right toolbar lists the 200 newest entries, drafts included. A pick calls `pageStore.setRouteVariable("slug", ...)`, as Builder's URL Variables do, so the canvas reloads its data. With no slug, or a slug whose entry is gone, it picks the newest entry. A slug is called gone only when the list holds every entry, so an older pick is never replaced.
 - **Edit entry.** A pencil opens `editor/EntryEditDialog.vue`, a dialog with the same inputs as the dashboard. After Save, a changed slug moves the preview, or else the page data reloads. A mapped collection's pencil opens Desk.
 

@@ -67,7 +67,7 @@ class CollectionBase(Document):
 
 	def after_insert(self):
 		# the page goes first: a mapped schema adds a Custom Field, which commits, and a refused page must leave nothing behind
-		self.db_set("template_page", make_template_page(self.label, self.url))
+		self.db_set("template_page", make_template_page(self.label, self.url, self.fields))
 		self.make_schema()
 
 	def on_trash(self):
