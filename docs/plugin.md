@@ -111,7 +111,7 @@ See [imports.md](imports.md). `collection/ImportDialog.vue` is one Dialog with f
 - Devices: Desktop 1400x875, Tablet 800x1067, Mobile 420x910, scaled to fit, and Fill (the default), which gives the page the whole pane.
 - The device buttons sit in a floating toolbar, as in Builder's preview.
 - A slower answer to an older edit never replaces a newer one. The frame keeps its scroll position across renders.
-- The form and the preview split with a divider that uses pointer capture, so the iframe cannot take the drag. The width and the on or off choice are kept in localStorage. The preview starts hidden.
+- The form and the preview split with a divider that uses pointer capture, so the iframe cannot take the drag. localStorage keeps the width, and the on or off choice for each collection. The preview starts hidden in every collection.
 - It renders again when the template page or any Builder Component changes.
 
 ## The editor items

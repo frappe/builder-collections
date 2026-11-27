@@ -14,7 +14,7 @@
 			:navigate="navigate" />
 		<EntryForm
 			v-else-if="path[1] === 'entries' && path[2]"
-			:key="path[2]"
+			:key="`${collection.name}/${path[2]}`"
 			:collection="collection"
 			:entry="path[2]"
 			:navigate="navigate" />

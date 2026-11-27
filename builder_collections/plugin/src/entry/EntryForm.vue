@@ -84,9 +84,8 @@ const {
 	save: saveDraft,
 } = useEntryDraft(props.collection, props.entry);
 
-// the choice holds for every entry, as a view setting
-const PREVIEW_KEY = "builder_collections:entryPreview";
-// off until the user turns it on
+// each collection keeps its own choice, off until the user turns it on
+const PREVIEW_KEY = `builder_collections:entryPreview:${props.collection.name}`;
 const isPreviewShown = ref(localStorage.getItem(PREVIEW_KEY) === "shown");
 watch(isPreviewShown, (shown) => localStorage.setItem(PREVIEW_KEY, shown ? "shown" : "hidden"));
 const showsPreview = computed(
