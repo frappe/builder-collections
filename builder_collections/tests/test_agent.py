@@ -3,16 +3,27 @@
 
 import json
 from types import SimpleNamespace
+from unittest.mock import patch
 
 import frappe
-from builder.ai.agent import pending
+from builder.ai.agent import loop, pending
+from builder.ai.agent.loop import AgentRunner
 from builder.ai.agent.registry import build_default_registry
 
 from builder_collections.agent import collection_tools, context, entry_tools
 from builder_collections.collections.registry import ENTRY_DOCTYPE, get_collection_doctype
-from builder_collections.tests.fixtures import AskingTurn, CollectionsTestCase, make_entry
+from builder_collections.tests.fixtures import CollectionsTestCase, make_entry
 
 CTX = SimpleNamespace()
+
+
+def call_as_bob(name: str, args: dict):
+	"""Call a terminal tool as Bob's turn does. Returns what Bob gets, and the card request."""
+	turn = SimpleNamespace(
+		registry=build_default_registry(), page_changes=None, skill_missing=lambda tool: None
+	)
+	with patch.object(loop, "request_confirmation") as request:
+		return AgentRunner.handle_terminal(turn, {"tool_name": name, "args": args}), request
 
 
 class TestAgent(CollectionsTestCase):
@@ -106,7 +117,7 @@ class TestAgent(CollectionsTestCase):
 		self.addCleanup(self.delete_collection, "Collection Agent Recipes")
 
 		message = collection_tools.create_collection(
-			AskingTurn(), {"label": "Agent Recipes", "fields": [{"label": "Cook Time", "fieldtype": "Int"}]}
+			CTX, {"label": "Agent Recipes", "fields": [{"label": "Cook Time", "fieldtype": "Int"}]}
 		)
 
 		self.assertEqual(get_collection_doctype("Collection Agent Recipes"), "Builder Collection")
@@ -114,26 +125,28 @@ class TestAgent(CollectionsTestCase):
 
 	def test_adding_a_field_runs_at_once_but_removing_one_asks(self):
 		args = {"collection": self.collection.name, "add": [{"label": "Rating", "fieldtype": "Int"}]}
-		added = collection_tools.change_fields(AskingTurn(), args)
-		with self.assertRaises(pending.ConfirmationNeeded) as asked:
-			collection_tools.change_fields(
-				AskingTurn(), {"collection": self.collection.name, "remove": ["rating"]}
-			)
+		added, not_asked = call_as_bob("collections_change_fields", args)
+		removed, asked = call_as_bob(
+			"collections_change_fields", {"collection": self.collection.name, "remove": ["rating"]}
+		)
 
 		self.assertIn("Changed the fields", added)
-		self.assertIn("remove rating", asked.exception.summary)
+		not_asked.assert_not_called()
+		self.assertIsNone(removed)
+		self.assertIn("remove rating", asked.call_args.args[2])
 		self.collection.reload()
 		self.assertIn("rating", [field["fieldname"] for field in self.collection.fields])
 
 	def test_deleting_entries_waits_for_the_user_then_deletes_them(self):
 		entry = make_entry(self.collection.name, title="Gone", slug="gone")
-		with self.assertRaises(pending.ConfirmationNeeded) as asked:
-			entry_tools.delete_entries(
-				AskingTurn(), {"collection": self.collection.name, "entries": [entry, "no-such-entry"]}
-			)
+		_, asked = call_as_bob(
+			"collections_delete_entries",
+			{"collection": self.collection.name, "entries": [entry, "no-such-entry"]},
+		)
 
 		# the card holds only the entries that exist, and Apply deletes those
-		self.assertEqual(asked.exception.tool_args["entries"], [entry])
+		kind, payload = asked.call_args.args[1], asked.call_args.args[3]
+		self.assertEqual(payload["entries"], [entry])
 		self.assertTrue(frappe.db.exists(ENTRY_DOCTYPE, entry))
-		pending.apply_pending_action("collections_delete_entries", asked.exception.tool_args)
+		pending.apply_pending_action(kind, payload)
 		self.assertFalse(frappe.db.exists(ENTRY_DOCTYPE, entry))

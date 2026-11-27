@@ -54,7 +54,7 @@ def create_collection(ctx, args: dict) -> str:
 	)
 
 
-def change_fields(ctx, args: dict) -> str:
+def request_change_fields(ctx, args: dict) -> str | pending.PendingAction | None:
 	collection = registry.get_collection(args.get("collection"))
 	if collection.is_mapped:
 		return "DECLINED: a mapped collection's fields come from its DocType, and change in Desk."
@@ -67,15 +67,15 @@ def change_fields(ctx, args: dict) -> str:
 	if remove:
 		parts.append(f"remove {', '.join(remove)}, and their values in every entry")
 	summary = f"In '{collection.label}': " + "; ".join(part for part in parts if part) + "?"
-	if remove:
-		ctx.confirm(
-			summary, args={"collection": collection.name, "add": add, "change": change, "remove": remove}
-		)
-	api.update_fields(collection.name, add, change, remove)
-	return f"Changed the fields of {collection.label}."
+	if not remove:
+		# adding or changing loses nothing, so it runs at once
+		return None
+	return pending.PendingAction(
+		summary, {"collection": collection.name, "add": add, "change": change, "remove": remove}
+	)
 
 
-def delete_collection(ctx, args: dict) -> str:
+def request_delete_collection(ctx, args: dict) -> str | pending.PendingAction:
 	collection = registry.get_collection(args.get("collection"))
 	if not collection.has_permission("delete"):
 		return pending.not_permitted(f"delete {collection.label}")
@@ -84,9 +84,7 @@ def delete_collection(ctx, args: dict) -> str:
 	else:
 		count = collection.schema.count_entries()
 		summary = f"Delete the collection '{collection.label}', its {count} entries and its template page?"
-	ctx.confirm(summary, args={"collection": collection.name})
-	api.delete_collection(collection.name)
-	return f"Removed the collection {collection.label}."
+	return pending.PendingAction(summary, {"collection": collection.name})
 
 
 def map_doctype(ctx, args: dict) -> str:

@@ -2,7 +2,7 @@
 
 from builder.ai.agent.registry import Tool
 
-from builder_collections.agent import collection_tools, entry_tools, import_tools
+from builder_collections.agent import actions, collection_tools, entry_tools, import_tools
 
 COLLECTION = {
 	"type": "string",
@@ -71,7 +71,15 @@ LABELS = {
 }
 
 
-def tool(name: str, side: str, description: str, handler, properties: dict, required: list[str]) -> Tool:
+def tool(
+	name: str,
+	side: str,
+	description: str,
+	handler,
+	properties: dict,
+	required: list[str],
+	ask_first=None,
+) -> Tool:
 	parameters = {"type": "object", "properties": properties, "required": required}
 	return Tool(
 		name=name,
@@ -80,6 +88,7 @@ def tool(name: str, side: str, description: str, handler, properties: dict, requ
 		parameters=parameters,
 		handler=handler,
 		label=LABELS[name],
+		ask_first=ask_first,
 	)
 
 
@@ -121,7 +130,7 @@ def get_tools() -> list[Tool]:
 			"terminal",
 			"Change a collection's fields. Adding and changing run at once. Removing a field deletes its "
 			"values, so the user approves that first.",
-			collection_tools.change_fields,
+			actions.apply_change_fields,
 			{
 				"collection": COLLECTION,
 				"add": FIELDS,
@@ -137,14 +146,16 @@ def get_tools() -> list[Tool]:
 				},
 			},
 			["collection"],
+			ask_first=collection_tools.request_change_fields,
 		),
 		tool(
 			"collections_delete",
 			"terminal",
 			"Propose deleting a collection, its entries and its template page, or removing a mapped one: the user approves it.",
-			collection_tools.delete_collection,
+			actions.apply_delete_collection,
 			{"collection": COLLECTION},
 			["collection"],
+			ask_first=collection_tools.request_delete_collection,
 		),
 		tool(
 			"collections_map_doctype",
@@ -210,9 +221,10 @@ def get_tools() -> list[Tool]:
 			"collections_delete_entries",
 			"terminal",
 			"Propose deleting entries: the user approves it.",
-			entry_tools.delete_entries,
+			actions.apply_delete_entries,
 			{"collection": COLLECTION, "entries": {"type": "array", "items": {"type": "string"}}},
 			["collection", "entries"],
+			ask_first=entry_tools.request_delete_entries,
 		),
 		tool(
 			"blog_import_inspect_page",
@@ -239,7 +251,7 @@ def get_tools() -> list[Tool]:
 			"terminal",
 			"Propose importing every post of a tried source into an owned collection, as drafts. The user "
 			"approves it. Posts whose slug the collection already has are skipped.",
-			import_tools.start_import,
+			actions.apply_start_import,
 			{
 				"source": SOURCE,
 				"collection": {
@@ -251,5 +263,6 @@ def get_tools() -> list[Tool]:
 				"create_missing": CREATE_MISSING,
 			},
 			["source", "collection"],
+			ask_first=import_tools.request_start_import,
 		),
 	]

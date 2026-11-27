@@ -71,12 +71,3 @@ class CollectionsTestCase(IntegrationTestCase):
 def make_entry(collection: str, **values) -> str:
 	"""Inserts as the current user, the way the dashboard saves entries."""
 	return new_entry(frappe.get_doc(COLLECTION_DOCTYPE, collection), values).name
-
-
-class AskingTurn:
-	"""Bob's turn, as a tool's handler sees it: confirm stops the handler, as the agent loop's does."""
-
-	def confirm(self, summary: str, args: dict | None = None) -> None:
-		from builder.ai.agent.pending import ConfirmationNeeded
-
-		raise ConfirmationNeeded(summary, args)
