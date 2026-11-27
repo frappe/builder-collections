@@ -9,12 +9,11 @@ Bob opens from a floating spark, in a window that opens out of it. The spark is 
 
 ## The Builder hooks
 
-The app uses three Builder hooks. `builder_agent_context` is on Builder's `develop`. The other two, and the dashboard chat, are uncommitted Builder work on the `plugin-cms-dev` branch (see the handoff).
+The app uses two Builder hooks. `builder_agent_context` is on Builder's `develop`. `builder_agent_tools`, with `Tool.label` and `Tool.apply`, is on Builder's `plugin-agent-hooks` branch. The dashboard chat is not in Builder yet.
 
 | Hook | Value | Does |
 | --- | --- | --- |
 | `builder_agent_tools` | `builder_collections.agent.tools.get_tools` | Adds the `collections_` tools to Bob's registry |
-| `builder_agent_actions` | `collections_change_fields`, `collections_delete`, `collections_delete_entries`, `blog_import_start` | The methods that run when the user approves a proposal |
 | `builder_agent_context` | `builder_collections.agent.context.get_agent_context` | Text that Bob reads with each turn |
 
 ## The tools
@@ -51,7 +50,7 @@ Only what deletes data asks first. Everything else runs at once.
 | Import a blog | |
 | | Create or change an entry |
 
-A proposal calls `pending.request_confirmation(ctx, kind, summary, payload)`. Builder saves the card with the turn and ends it. When the user approves, Builder calls the method for `kind` from `builder_agent_actions`. These methods are in `agent/actions.py`. Each runs as the user, through the app's own API, so the same permission checks apply. Each returns a line for the chat, such as "Deleted 3 entries."
+A proposal calls `pending.request_confirmation(ctx, kind, summary, payload)`, with the tool's own name as `kind`. Builder saves the card with the turn and ends it. When the user approves, Builder finds the tool with that name and calls its `apply` method. These methods are in `agent/actions.py`. Each runs as the user, through the app's own API, so the same permission checks apply. Each returns a line for the chat, such as "Deleted 3 entries."
 
 ### Tool rules
 

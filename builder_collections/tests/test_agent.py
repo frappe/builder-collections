@@ -141,8 +141,8 @@ class TestAgent(CollectionsTestCase):
 		actions.apply_delete_entries(request.call_args.args[3])
 		self.assertFalse(frappe.db.exists(ENTRY_DOCTYPE, entry))
 
-	def test_collections_actions_are_known_to_bob_as_approvable(self):
-		self.assertEqual(
-			pending.app_actions()["collections_delete_entries"],
-			"builder_collections.agent.actions.apply_delete_entries",
-		)
+	def test_each_tool_that_asks_first_applies_its_own_card(self):
+		registry = build_default_registry()
+
+		self.assertIs(registry.get("collections_delete_entries").apply, actions.apply_delete_entries)
+		self.assertIsNone(registry.get("collections_save_entry").apply)

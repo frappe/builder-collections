@@ -12,12 +12,6 @@ builder_page_data = ["builder_collections.collections.page_data.get_page_data"]
 # Bob, Builder's AI agent, works with collections and entries through these
 builder_agent_tools = ["builder_collections.agent.tools.get_tools"]
 builder_agent_context = ["builder_collections.agent.context.get_agent_context"]
-builder_agent_actions = {
-	"collections_change_fields": "builder_collections.agent.actions.apply_change_fields",
-	"collections_delete": "builder_collections.agent.actions.apply_delete_collection",
-	"collections_delete_entries": "builder_collections.agent.actions.apply_delete_entries",
-	"blog_import_start": "builder_collections.agent.actions.apply_start_import",
-}
 
 # a reference's filter picker searches its own collection. TODO: move upstream, see entries_api.search_link
 override_whitelisted_methods = {
