@@ -3,15 +3,14 @@
 
 import json
 from types import SimpleNamespace
-from unittest.mock import patch
 
 import frappe
 from builder.ai.agent import pending
 from builder.ai.agent.registry import build_default_registry
 
-from builder_collections.agent import actions, collection_tools, context, entry_tools
+from builder_collections.agent import collection_tools, context, entry_tools
 from builder_collections.collections.registry import ENTRY_DOCTYPE, get_collection_doctype
-from builder_collections.tests.fixtures import CollectionsTestCase, make_entry
+from builder_collections.tests.fixtures import AskingTurn, CollectionsTestCase, make_entry
 
 CTX = SimpleNamespace()
 
@@ -106,43 +105,35 @@ class TestAgent(CollectionsTestCase):
 	def test_a_collection_is_created_without_asking(self):
 		self.addCleanup(self.delete_collection, "Collection Agent Recipes")
 
-		with patch.object(pending, "request_confirmation") as request:
-			message = collection_tools.create_collection(
-				CTX, {"label": "Agent Recipes", "fields": [{"label": "Cook Time", "fieldtype": "Int"}]}
-			)
+		message = collection_tools.create_collection(
+			AskingTurn(), {"label": "Agent Recipes", "fields": [{"label": "Cook Time", "fieldtype": "Int"}]}
+		)
 
-		request.assert_not_called()
 		self.assertEqual(get_collection_doctype("Collection Agent Recipes"), "Builder Collection")
 		self.assertIn("Agent Recipes", message)
 
 	def test_adding_a_field_runs_at_once_but_removing_one_asks(self):
 		args = {"collection": self.collection.name, "add": [{"label": "Rating", "fieldtype": "Int"}]}
-		with patch.object(pending, "request_confirmation") as request:
-			added = collection_tools.change_fields(CTX, args)
-			removed = collection_tools.change_fields(
-				CTX, {"collection": self.collection.name, "remove": ["rating"]}
+		added = collection_tools.change_fields(AskingTurn(), args)
+		with self.assertRaises(pending.ConfirmationNeeded) as asked:
+			collection_tools.change_fields(
+				AskingTurn(), {"collection": self.collection.name, "remove": ["rating"]}
 			)
 
 		self.assertIn("Changed the fields", added)
-		self.assertIsNone(removed)
-		self.assertEqual(request.call_args.args[1], "collections_change_fields")
+		self.assertIn("remove rating", asked.exception.summary)
 		self.collection.reload()
 		self.assertIn("rating", [field["fieldname"] for field in self.collection.fields])
 
 	def test_deleting_entries_waits_for_the_user_then_deletes_them(self):
 		entry = make_entry(self.collection.name, title="Gone", slug="gone")
-		with patch.object(pending, "request_confirmation") as request:
-			collection_tools_result = entry_tools.request_delete_entries(
-				CTX, {"collection": self.collection.name, "entries": [entry, "no-such-entry"]}
+		with self.assertRaises(pending.ConfirmationNeeded) as asked:
+			entry_tools.delete_entries(
+				AskingTurn(), {"collection": self.collection.name, "entries": [entry, "no-such-entry"]}
 			)
 
-		self.assertIsNone(collection_tools_result)
+		# the card holds only the entries that exist, and Apply deletes those
+		self.assertEqual(asked.exception.tool_args["entries"], [entry])
 		self.assertTrue(frappe.db.exists(ENTRY_DOCTYPE, entry))
-		actions.apply_delete_entries(request.call_args.args[3])
+		entry_tools.delete_entries(pending.ApprovedTurn(), asked.exception.tool_args)
 		self.assertFalse(frappe.db.exists(ENTRY_DOCTYPE, entry))
-
-	def test_each_tool_that_asks_first_applies_its_own_card(self):
-		registry = build_default_registry()
-
-		self.assertIs(registry.get("collections_delete_entries").apply, actions.apply_delete_entries)
-		self.assertIsNone(registry.get("collections_save_entry").apply)

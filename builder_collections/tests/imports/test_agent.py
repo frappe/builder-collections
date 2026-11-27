@@ -5,9 +5,10 @@ import json
 from unittest.mock import patch
 
 import frappe
+from builder.ai.agent import pending
 
-from builder_collections.agent import actions, import_tools
-from builder_collections.tests.fixtures import OUTSIDER, CollectionsTestCase
+from builder_collections.agent import import_tools
+from builder_collections.tests.fixtures import OUTSIDER, AskingTurn, CollectionsTestCase
 from builder_collections.tests.imports.fake_web import serve
 from builder_collections.tests.imports.test_importer import BLOG_FIELDS
 from builder_collections.tests.imports.test_sources import INDEX, INDEX_2, RECIPE, post_page
@@ -50,41 +51,33 @@ class TestImportTools(CollectionsTestCase):
 
 	def test_start_asks_the_user_first(self):
 		frappe.set_user("Administrator")
-		with patch.object(import_tools.pending, "request_confirmation") as request:
-			self.assertIsNone(
-				import_tools.request_start_import(
-					None, {"source": RECIPE, "collection": self.collection.name}
-				)
-			)
-		_ctx, kind, summary, payload = request.call_args.args
-		self.assertEqual(kind, "blog_import_start")
+		with self.assertRaises(pending.ConfirmationNeeded) as asked:
+			import_tools.start_import(AskingTurn(), {"source": RECIPE, "collection": self.collection.name})
+		summary = asked.exception.summary
 		self.assertIn(f"from blog.example.com into {self.collection.label} as drafts", summary)
-		self.assertEqual(payload["field_map"]["body"], "body")
+		self.assertEqual(asked.exception.tool_args["field_map"]["body"], "body")
 
 	def test_start_declines_a_user_with_no_access_role(self):
 		"""An import makes entries, so the access roles that make entries may import."""
 		frappe.set_user(OUTSIDER)
-		with patch.object(import_tools.pending, "request_confirmation") as request:
-			answer = import_tools.request_start_import(
-				None, {"source": RECIPE, "collection": self.collection.name}
-			)
+		answer = import_tools.start_import(
+			AskingTurn(), {"source": RECIPE, "collection": self.collection.name}
+		)
 		self.assertTrue(answer.startswith("DECLINED"))
-		request.assert_not_called()
 
 	def test_start_declines_and_says_what_a_required_field_lacks(self):
 		self.collection.update_fields(add=[{"label": "Byline", "fieldtype": "Data", "reqd": 1}])
-		with patch.object(import_tools.pending, "request_confirmation") as request:
-			answer = import_tools.request_start_import(
-				None, {"source": RECIPE, "collection": self.collection.name}
-			)
+		answer = import_tools.start_import(
+			AskingTurn(), {"source": RECIPE, "collection": self.collection.name}
+		)
 		self.assertIn("Byline is required", answer)
-		request.assert_not_called()
 
 	def test_approved_import_is_queued(self):
 		frappe.set_user("Administrator")
-		payload = {"source": RECIPE, "collection": self.collection.name, "field_map": {"body": "body"}}
+		with self.assertRaises(pending.ConfirmationNeeded) as asked:
+			import_tools.start_import(AskingTurn(), {"source": RECIPE, "collection": self.collection.name})
 		with patch("frappe.enqueue_doc") as enqueue:
-			answer = actions.apply_start_import(payload)
+			answer = import_tools.start_import(pending.ApprovedTurn(), asked.exception.tool_args)
 		name = enqueue.call_args.args[1]
 		self.addCleanup(frappe.delete_doc, "Builder Collection Import", name, force=True)
 		self.assertIn(name, answer)

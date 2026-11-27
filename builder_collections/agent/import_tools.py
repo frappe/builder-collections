@@ -8,6 +8,9 @@ from bs4 import BeautifulSoup
 from builder.ai.agent import pending
 
 from builder_collections.agent import as_json
+from builder_collections.builder_collections.doctype.builder_collection_import.builder_collection_import import (
+	new_import,
+)
 from builder_collections.collections import registry
 from builder_collections.collections.registry import ENTRY_DOCTYPE, IMPORT_DOCTYPE
 from builder_collections.imports.importer import Importer
@@ -32,7 +35,7 @@ def try_source(ctx, args: dict) -> str:
 	return as_json(preview_source(args.get("source")))
 
 
-def request_start_import(ctx, args: dict) -> str | None:
+def start_import(ctx, args: dict) -> str:
 	"""Runs the import's check first, so Bob asks the user for what the posts lack before proposing."""
 	if not (
 		frappe.has_permission(IMPORT_DOCTYPE, "create") and frappe.has_permission(ENTRY_DOCTYPE, "create")
@@ -51,20 +54,24 @@ def request_start_import(ctx, args: dict) -> str | None:
 			"defaults (one entry or value for every post) or create_missing (reference fields to fill "
 			"with new entries)."
 		)
-	pending.request_confirmation(
-		ctx,
-		"blog_import_start",
+	create_missing = sorted(importer.create_missing)
+	ctx.confirm(
 		describe_import(config, collection, importer),
-		{
+		args={
 			"source": config,
 			"collection": collection.name,
 			"field_map": importer.field_map,
 			"defaults": importer.defaults,
-			"create_missing": sorted(importer.create_missing),
-			"total": preview["count"],
+			"create_missing": create_missing,
 		},
 	)
-	return None
+	collection_import = new_import(
+		collection.name, config, importer.field_map, importer.defaults, create_missing, total=preview["count"]
+	)
+	return (
+		f"Started the import into {collection.label}. It runs in the background, and the posts arrive as drafts. "
+		f"Progress shows in {IMPORT_DOCTYPE} {collection_import.name}."
+	)
 
 
 def describe_import(config: dict, collection, importer: Importer) -> str:

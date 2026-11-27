@@ -5,7 +5,7 @@ import frappe
 from builder.ai.agent import pending
 
 from builder_collections import api
-from builder_collections.agent import actions, as_json
+from builder_collections.agent import as_json
 from builder_collections.collections import access, registry
 from builder_collections.collections.registry import COLLECTION_DOCTYPE, MAPPED_COLLECTION_DOCTYPE
 from builder_collections.collections.schema import FIELD_TYPES
@@ -54,7 +54,7 @@ def create_collection(ctx, args: dict) -> str:
 	)
 
 
-def change_fields(ctx, args: dict) -> str | None:
+def change_fields(ctx, args: dict) -> str:
 	collection = registry.get_collection(args.get("collection"))
 	if collection.is_mapped:
 		return "DECLINED: a mapped collection's fields come from its DocType, and change in Desk."
@@ -67,14 +67,15 @@ def change_fields(ctx, args: dict) -> str | None:
 	if remove:
 		parts.append(f"remove {', '.join(remove)}, and their values in every entry")
 	summary = f"In '{collection.label}': " + "; ".join(part for part in parts if part) + "?"
-	payload = {"collection": collection.name, "add": add, "change": change, "remove": remove}
-	if not remove:
-		return actions.apply_change_fields(payload)
-	pending.request_confirmation(ctx, "collections_change_fields", summary, payload)
-	return None
+	if remove:
+		ctx.confirm(
+			summary, args={"collection": collection.name, "add": add, "change": change, "remove": remove}
+		)
+	api.update_fields(collection.name, add, change, remove)
+	return f"Changed the fields of {collection.label}."
 
 
-def request_delete_collection(ctx, args: dict) -> str | None:
+def delete_collection(ctx, args: dict) -> str:
 	collection = registry.get_collection(args.get("collection"))
 	if not collection.has_permission("delete"):
 		return pending.not_permitted(f"delete {collection.label}")
@@ -83,8 +84,9 @@ def request_delete_collection(ctx, args: dict) -> str | None:
 	else:
 		count = collection.schema.count_entries()
 		summary = f"Delete the collection '{collection.label}', its {count} entries and its template page?"
-	pending.request_confirmation(ctx, "collections_delete", summary, {"collection": collection.name})
-	return None
+	ctx.confirm(summary, args={"collection": collection.name})
+	api.delete_collection(collection.name)
+	return f"Removed the collection {collection.label}."
 
 
 def map_doctype(ctx, args: dict) -> str:

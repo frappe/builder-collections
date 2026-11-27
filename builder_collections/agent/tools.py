@@ -2,7 +2,7 @@
 
 from builder.ai.agent.registry import Tool
 
-from builder_collections.agent import actions, collection_tools, entry_tools, import_tools
+from builder_collections.agent import collection_tools, entry_tools, import_tools
 
 COLLECTION = {
 	"type": "string",
@@ -71,9 +71,7 @@ LABELS = {
 }
 
 
-def tool(
-	name: str, side: str, description: str, handler, properties: dict, required: list[str], apply=None
-) -> Tool:
+def tool(name: str, side: str, description: str, handler, properties: dict, required: list[str]) -> Tool:
 	parameters = {"type": "object", "properties": properties, "required": required}
 	return Tool(
 		name=name,
@@ -82,7 +80,6 @@ def tool(
 		parameters=parameters,
 		handler=handler,
 		label=LABELS[name],
-		apply=apply,
 	)
 
 
@@ -140,16 +137,14 @@ def get_tools() -> list[Tool]:
 				},
 			},
 			["collection"],
-			apply=actions.apply_change_fields,
 		),
 		tool(
 			"collections_delete",
 			"terminal",
 			"Propose deleting a collection, its entries and its template page, or removing a mapped one: the user approves it.",
-			collection_tools.request_delete_collection,
+			collection_tools.delete_collection,
 			{"collection": COLLECTION},
 			["collection"],
-			apply=actions.apply_delete_collection,
 		),
 		tool(
 			"collections_map_doctype",
@@ -215,10 +210,9 @@ def get_tools() -> list[Tool]:
 			"collections_delete_entries",
 			"terminal",
 			"Propose deleting entries: the user approves it.",
-			entry_tools.request_delete_entries,
+			entry_tools.delete_entries,
 			{"collection": COLLECTION, "entries": {"type": "array", "items": {"type": "string"}}},
 			["collection", "entries"],
-			apply=actions.apply_delete_entries,
 		),
 		tool(
 			"blog_import_inspect_page",
@@ -245,7 +239,7 @@ def get_tools() -> list[Tool]:
 			"terminal",
 			"Propose importing every post of a tried source into an owned collection, as drafts. The user "
 			"approves it. Posts whose slug the collection already has are skipped.",
-			import_tools.request_start_import,
+			import_tools.start_import,
 			{
 				"source": SOURCE,
 				"collection": {
@@ -257,6 +251,5 @@ def get_tools() -> list[Tool]:
 				"create_missing": CREATE_MISSING,
 			},
 			["source", "collection"],
-			apply=actions.apply_start_import,
 		),
 	]

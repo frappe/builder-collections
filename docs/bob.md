@@ -9,7 +9,7 @@ Bob opens from a floating spark, in a window that opens out of it. The spark is 
 
 ## The Builder hooks
 
-The app uses two Builder hooks. `builder_agent_context` is on Builder's `develop`. `builder_agent_tools`, with `Tool.label` and `Tool.apply`, is on Builder's `plugin-agent-hooks` branch. The dashboard chat is not in Builder yet.
+The app uses two Builder hooks. `builder_agent_context` is on Builder's `develop`. `builder_agent_tools`, with `Tool.label` and `ctx.confirm`, is on Builder's `plugin-agent-hooks` branch. The dashboard chat is not in Builder yet.
 
 | Hook | Value | Does |
 | --- | --- | --- |
@@ -50,7 +50,7 @@ Only what deletes data asks first. Everything else runs at once.
 | Import a blog | |
 | | Create or change an entry |
 
-A proposal calls `pending.request_confirmation(ctx, kind, summary, payload)`, with the tool's own name as `kind`. Builder saves the card with the turn and ends it. When the user approves, Builder finds the tool with that name and calls its `apply` method. These methods are in `agent/actions.py`. Each runs as the user, through the app's own API, so the same permission checks apply. Each returns a line for the chat, such as "Deleted 3 entries."
+A tool that asks first calls `ctx.confirm(summary, args=...)` in its handler, before it changes anything. In Bob's turn, the handler stops on that line. Builder undoes what the handler wrote, saves the card with the turn, and ends it. When the user approves, Builder runs the same handler again, as the user, with the saved `args`, and `confirm` lets it go on. So the checks above `confirm` run twice, and must only read. `args` holds what the card shows, such as the entries that exist, not what Bob asked for. The handler then changes the data through the app's own API, so the same permission checks apply, and returns a line for the chat, such as "Deleted 3 entries."
 
 ### Tool rules
 

@@ -77,7 +77,7 @@ def save_entry(ctx, args: dict) -> str:
 	)
 
 
-def request_delete_entries(ctx, args: dict) -> str | None:
+def delete_entries(ctx, args: dict) -> str:
 	collection = registry.get_collection(args.get("collection"))
 	doctype = collection.entry_doctype
 	# an owned collection's entries share one table, so a name must also be of this collection
@@ -89,7 +89,7 @@ def request_delete_entries(ctx, args: dict) -> str | None:
 	if not frappe.has_permission(doctype, "delete"):
 		return pending.not_permitted(f"delete {collection.label} entries")
 	summary = f"Delete {len(entries)} {collection.label} {'entry' if len(entries) == 1 else 'entries'}?"
-	pending.request_confirmation(
-		ctx, "collections_delete_entries", summary, {"collection": collection.name, "entries": entries}
-	)
-	return None
+	ctx.confirm(summary, args={"collection": collection.name, "entries": entries})
+	for entry in entries:
+		frappe.delete_doc(doctype, entry)
+	return f"Deleted {len(entries)} entries."
