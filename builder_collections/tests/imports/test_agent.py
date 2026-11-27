@@ -77,7 +77,7 @@ class TestImportTools(CollectionsTestCase):
 		with self.assertRaises(pending.ConfirmationNeeded) as asked:
 			import_tools.start_import(AskingTurn(), {"source": RECIPE, "collection": self.collection.name})
 		with patch("frappe.enqueue_doc") as enqueue:
-			answer = import_tools.start_import(pending.ApprovedTurn(), asked.exception.tool_args)
+			answer = pending.apply_pending_action("blog_import_start", asked.exception.tool_args)
 		name = enqueue.call_args.args[1]
 		self.addCleanup(frappe.delete_doc, "Builder Collection Import", name, force=True)
 		self.assertIn(name, answer)

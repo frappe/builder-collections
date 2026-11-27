@@ -135,5 +135,5 @@ class TestAgent(CollectionsTestCase):
 		# the card holds only the entries that exist, and Apply deletes those
 		self.assertEqual(asked.exception.tool_args["entries"], [entry])
 		self.assertTrue(frappe.db.exists(ENTRY_DOCTYPE, entry))
-		entry_tools.delete_entries(pending.ApprovedTurn(), asked.exception.tool_args)
+		pending.apply_pending_action("collections_delete_entries", asked.exception.tool_args)
 		self.assertFalse(frappe.db.exists(ENTRY_DOCTYPE, entry))
