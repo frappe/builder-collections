@@ -181,7 +181,3 @@ There is no roles UI yet. `set_access_roles` is in the API only.
 | `delete_entries(collection, names)`, `update_entries(collection, names, values)` | Delete and Bulk Edit (POST) |
 | `export_entries(collection, fields, names)` | A CSV of the chosen entries, for Export |
 | `get_reference_entries(collection)`, `get_entry_titles(collection, names)` | What a reference input can pick, and the titles a list shows for references |
-
-## Collections made before `Builder Collection Entry`
-
-They had a custom DocType each. The patch `move_entries_to_entry_table` moves each one: the DocType's fields become `entry_fields` rows, and its records become entries with the same names, owners and dates, so references stay valid. It is safe to run again. The old DocTypes and tables stay, and a later release drops them.

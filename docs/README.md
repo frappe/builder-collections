@@ -52,8 +52,7 @@ builder_collections/
   collections/              the model: registry, schema, entries, template page, page reads, access
   agent/                    Bob's collection and import tools, approvals, and context
   imports/                  imports: the sources, mapping, references, the check and the run
-  patches/                  list settings, and the move of old collections into Builder Collection Entry
-  tests/                    130 tests, run on a test site (tests/imports/ for imports)
+  tests/                    the tests, run on a test site (tests/imports/ for imports)
   plugin/                   the Builder plugin (Vue)
     src/                    entry point, the Collections view, data layer (resources.ts), model (collections.ts)
     src/collection/         the collections list, the collection editor, Map a DocType

@@ -11,7 +11,6 @@ from PIL import Image
 from builder_collections import entries_api
 from builder_collections.collections.entries import find_referencing_entry
 from builder_collections.collections.registry import ENTRY_DOCTYPE, FIELD_DOCTYPE
-from builder_collections.patches import attach_files_to_entries
 from builder_collections.tests.fixtures import CollectionsTestCase, make_entry
 
 
@@ -168,17 +167,3 @@ class TestEntryImages(CollectionsTestCase):
 
 		self.assertFalse(frappe.db.exists("File", cover.name))
 
-	def test_the_files_of_a_moved_entry_move_with_it(self):
-		cover = self.upload_image()
-		name = make_entry(self.collection.name, title="Post", slug="post", cover=cover.file_url)
-		# as the move left it: attached to the record of the collection's old DocType
-		left = {
-			"attached_to_doctype": self.collection.name,
-			"attached_to_name": name,
-			"attached_to_field": "cover",
-		}
-		frappe.db.set_value("File", cover.name, left)
-
-		attach_files_to_entries.execute()
-
-		self.assertEqual(get_attached_to(cover), (ENTRY_DOCTYPE, name, "cover"))
