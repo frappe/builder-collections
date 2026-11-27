@@ -19,6 +19,7 @@ Both controllers extend `CollectionBase` (`collections/collection.py`). It owns 
   - `after_insert` makes the template page first, with Entry Details for the collection's fields, then calls `make_schema()`. A mapped schema can add a Custom Field, which runs DDL and commits. If the page is refused, nothing is left behind.
   - `on_trash` clears `template_page`, deletes the page, then deletes the schema.
   - An owned collection's `on_trash` first deletes its imports. It refuses while one of them is queued or running, because that import would write into a deleted collection.
+  - It also deletes every user's list settings of the collection (columns and sort, in `__UserSettings`), so a new collection with the same name starts with the default columns. A mapped collection keeps them, as Desk keeps its own settings for that DocType in the same row.
 - `assert_name_free()`: a name must not be in both tables.
 
 Each kind gives its own `schema` property, `make_schema()` and `entry_doctype`, the DocType that holds its entries.

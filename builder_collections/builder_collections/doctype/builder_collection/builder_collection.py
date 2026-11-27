@@ -6,6 +6,7 @@
 
 import frappe
 from frappe import _
+from frappe.model.utils.user_settings import clear_user_settings_cache
 
 from builder_collections.collections.collection import CollectionBase
 from builder_collections.collections.entries import clear_referencing_fields
@@ -62,6 +63,10 @@ class BuilderCollection(CollectionBase):
 			frappe.throw(_("An import into {0} is running. Delete the collection after it ends.").format(self.label))
 		for row in imports:
 			frappe.delete_doc(IMPORT_DOCTYPE, row.name, ignore_permissions=True)
+		# every user's columns and sort, which a new collection with the same name would get
+		clear_user_settings_cache(self.name)
+		settings = frappe.qb.Table("__UserSettings")
+		frappe.qb.from_(settings).delete().where(settings.doctype == self.name).run()
 		super().on_trash()
 
 	def make_schema(self) -> None:

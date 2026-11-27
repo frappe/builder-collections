@@ -94,6 +94,15 @@ class TestCollection(CollectionsTestCase):
 		self.assertFalse(frappe.db.exists(ENTRY_DOCTYPE, entry))
 		self.assertFalse(frappe.db.exists("Builder Page", page))
 
+	def test_deleting_a_collection_deletes_its_list_settings(self):
+		collection = self.make_collection()
+		settings = frappe.qb.Table("__UserSettings")
+		frappe.qb.into(settings).insert(frappe.session.user, collection.name, "{}").run()
+
+		self.delete_collection(collection.name)
+
+		self.assertFalse(frappe.qb.from_(settings).select("*").where(settings.doctype == collection.name).run())
+
 	def test_a_field_change_tells_open_views(self):
 		collection = self.make_collection([])
 
