@@ -9,7 +9,7 @@ Bob opens from a floating spark, in a window that opens out of it. The spark is 
 
 ## The Builder hooks
 
-The app uses two Builder hooks. `builder_agent_context` is on Builder's `develop`. `builder_agent_tools`, with `Tool.label` and `Tool.ask_first`, is on Builder's `plugin-agent-hooks` branch. The dashboard chat is not in Builder yet.
+The app uses two Builder hooks. `builder_agent_context` is on Builder's `develop`. `builder_agent_tools`, with `Tool.label` and `Tool.needs_approval`, is on Builder's `plugin-agent-hooks` branch. The dashboard chat is not in Builder yet.
 
 | Hook | Value | Does |
 | --- | --- | --- |
@@ -40,9 +40,9 @@ A **server** tool runs its handler and gives the result to Bob. A **terminal** t
 
 ### The approval rule
 
-Only what deletes data asks first. Everything else runs at once.
+Only what deletes data needs approval. Everything else runs at once.
 
-| Asks first | Runs at once |
+| Needs approval | Runs at once |
 | --- | --- |
 | Delete a collection | Create a collection |
 | Remove fields, with their values | Add or change fields |
@@ -50,7 +50,7 @@ Only what deletes data asks first. Everything else runs at once.
 | Import a blog | |
 | | Create or change an entry |
 
-A tool that asks first has an `ask_first` function as well as its handler. In Bob's turn, Builder calls only `ask_first`, which checks the call and returns a `pending.PendingAction(summary, args)`, a text for Bob such as why it declined, or `None` when this call needs no approval. A card ends the turn, and the handler does not run. When the user approves, Builder calls the handler once, as the user, with the args the card saved. The card's kind is the tool's name. The `ask_first` functions are the `request_` functions in `agent/collection_tools.py`, `agent/entry_tools.py` and `agent/import_tools.py`, and the handlers are in `agent/actions.py`. The args hold what the card shows, such as the entries that exist, not what Bob asked for. Each handler changes the data through the app's own API, so the same permission checks apply, and returns a line for the chat, such as "Deleted 3 entries."
+A tool that can need approval has a `needs_approval` function as well as its handler. In Bob's turn, Builder calls only `needs_approval`, which checks the call and returns a `PendingAction(summary, args)`, a text for Bob such as why it declined, or `None` when this call needs no approval. A card ends the turn, and the handler does not run. When the user approves, Builder calls the handler once, as the user, with the args the card saved. The card's kind is the tool's name. The `needs_approval` functions are the `request_` functions in `agent/collection_tools.py`, `agent/entry_tools.py` and `agent/import_tools.py`, and the handlers are in `agent/actions.py`. The args hold what the card shows, such as the entries that exist, not what Bob asked for. Each handler changes the data through the app's own API, so the same permission checks apply, and returns a line for the chat, such as "Deleted 3 entries."
 
 ### Tool rules
 
@@ -66,7 +66,7 @@ A tool that asks first has an `ask_first` function as well as its handler. In Bo
 
 `agent/context.py` `get_agent_context(page_id)`:
 
-- **No page (the dashboard chat).** How to work with collections: use the `collections_` tools, not `create_doctype`, `seed_sample_data` or `run_python`, because a collection is more than a DocType. Start with `collections_list`. Only deletes ask first. Each collection's template page shows one entry, its blocks read `builder_collections.entry.<fieldname>`, and Bob changes it with `work_on_page`, then the page tools.
+- **No page (the dashboard chat).** How to work with collections: use the `collections_` tools, not `create_doctype`, `seed_sample_data` or `run_python`, because a collection is more than a DocType. Start with `collections_list`. Only deletes need approval. Each collection's template page shows one entry, its blocks read `builder_collections.entry.<fieldname>`, and Bob changes it with `work_on_page`, then the page tools.
 - **A template page.** The collection's label, its URL pattern, its fields, and the key pattern. Bob must write no page data script, because the app gives the entry.
 - **Any other page.** Nothing.
 

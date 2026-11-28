@@ -1,4 +1,4 @@
-"""The handlers of the tools that ask first: each runs once the user approves the card, with the
+"""The handlers of the tools that need approval: each runs once the user approves the card, with the
 args the card saved. Each runs as that user, through the app's own API, which checks their
 permissions. Each returns what happened, for the chat."""
 

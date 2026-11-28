@@ -78,7 +78,7 @@ def tool(
 	handler,
 	properties: dict,
 	required: list[str],
-	ask_first=None,
+	needs_approval=None,
 ) -> Tool:
 	parameters = {"type": "object", "properties": properties, "required": required}
 	return Tool(
@@ -88,7 +88,7 @@ def tool(
 		parameters=parameters,
 		handler=handler,
 		label=LABELS[name],
-		ask_first=ask_first,
+		needs_approval=needs_approval,
 	)
 
 
@@ -146,7 +146,7 @@ def get_tools() -> list[Tool]:
 				},
 			},
 			["collection"],
-			ask_first=collection_tools.request_change_fields,
+			needs_approval=collection_tools.request_change_fields,
 		),
 		tool(
 			"collections_delete",
@@ -155,7 +155,7 @@ def get_tools() -> list[Tool]:
 			actions.apply_delete_collection,
 			{"collection": COLLECTION},
 			["collection"],
-			ask_first=collection_tools.request_delete_collection,
+			needs_approval=collection_tools.request_delete_collection,
 		),
 		tool(
 			"collections_map_doctype",
@@ -224,7 +224,7 @@ def get_tools() -> list[Tool]:
 			actions.apply_delete_entries,
 			{"collection": COLLECTION, "entries": {"type": "array", "items": {"type": "string"}}},
 			["collection", "entries"],
-			ask_first=entry_tools.request_delete_entries,
+			needs_approval=entry_tools.request_delete_entries,
 		),
 		tool(
 			"blog_import_inspect_page",
@@ -263,6 +263,6 @@ def get_tools() -> list[Tool]:
 				"create_missing": CREATE_MISSING,
 			},
 			["source", "collection"],
-			ask_first=import_tools.request_start_import,
+			needs_approval=import_tools.request_start_import,
 		),
 	]

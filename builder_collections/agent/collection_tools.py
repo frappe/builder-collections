@@ -3,6 +3,7 @@ its values, is proposed, and runs only when the user approves it."""
 
 import frappe
 from builder.ai.agent import pending
+from builder.ai.agent.pending import PendingAction
 
 from builder_collections import api
 from builder_collections.agent import as_json
@@ -54,7 +55,7 @@ def create_collection(ctx, args: dict) -> str:
 	)
 
 
-def request_change_fields(ctx, args: dict) -> str | pending.PendingAction | None:
+def request_change_fields(ctx, args: dict) -> str | PendingAction | None:
 	collection = registry.get_collection(args.get("collection"))
 	if collection.is_mapped:
 		return "DECLINED: a mapped collection's fields come from its DocType, and change in Desk."
@@ -70,12 +71,12 @@ def request_change_fields(ctx, args: dict) -> str | pending.PendingAction | None
 	if not remove:
 		# adding or changing loses nothing, so it runs at once
 		return None
-	return pending.PendingAction(
+	return PendingAction(
 		summary, {"collection": collection.name, "add": add, "change": change, "remove": remove}
 	)
 
 
-def request_delete_collection(ctx, args: dict) -> str | pending.PendingAction:
+def request_delete_collection(ctx, args: dict) -> str | PendingAction:
 	collection = registry.get_collection(args.get("collection"))
 	if not collection.has_permission("delete"):
 		return pending.not_permitted(f"delete {collection.label}")
@@ -84,7 +85,7 @@ def request_delete_collection(ctx, args: dict) -> str | pending.PendingAction:
 	else:
 		count = collection.schema.count_entries()
 		summary = f"Delete the collection '{collection.label}', its {count} entries and its template page?"
-	return pending.PendingAction(summary, {"collection": collection.name})
+	return PendingAction(summary, {"collection": collection.name})
 
 
 def map_doctype(ctx, args: dict) -> str:

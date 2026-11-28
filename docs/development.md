@@ -5,7 +5,7 @@ Run the commands from the bench root, unless a step names another folder.
 ## Requirements
 
 - A bench with `frappe` and `builder`. Builder must have the plugin registries (`dashboardItems`, `blockTemplates`, `propertySections`, `toolbarItems`) and the `builder_page_data` and `builder_plugins` hooks. Builder's `develop` has all of them.
-- The `collections_` tools need Builder's `plugin-agent-hooks` branch (the `builder_agent_tools` hook, `Tool.label` and `Tool.ask_first`). Without it, the app works, and Bob has no collection tools. Bob in the dashboard also needs the dashboard chat and `notify_page_update`, which are not in Builder yet.
+- The `collections_` tools need Builder's `plugin-agent-hooks` branch (the `builder_agent_tools` hook, `Tool.label` and `Tool.needs_approval`). Without it, the app works, and Bob has no collection tools. Bob in the dashboard also needs the dashboard chat and `notify_page_update`, which are not in Builder yet.
 - `frappe` must have its `ui/` folder, because the plugin links `@framework/ui` from `apps/frappe/ui`.
 
 ## Install
@@ -81,7 +81,7 @@ cd apps/builder_collections/builder_collections/plugin && yarn dev
 | --- | --- |
 | A field type | `FIELD_TYPES` in `collections/schema.py`, `FIELD_KINDS` in `plugin/src/collections.ts`, an input in `fields/FieldInput.vue`, `isShown` and `getFieldBlock` in `editor/entryBlocks.ts`, and the `FIELDS` description in `agent/tools.py` |
 | A filter operator for pages | `OPERATORS` in `collections/query.py`, and the Bob tool description |
-| A Bob tool | A handler in `agent/collection_tools.py` or `agent/entry_tools.py`, a `tool(...)` and a `LABELS` entry in `agent/tools.py`. If it asks first, a `request_` function as its `ask_first`, which returns a `pending.PendingAction`, and its handler in `agent/actions.py` |
+| A Bob tool | A handler in `agent/collection_tools.py` or `agent/entry_tools.py`, a `tool(...)` and a `LABELS` entry in `agent/tools.py`. If it needs approval, a `request_` function as its `needs_approval`, which returns a `PendingAction`, and its handler in `agent/actions.py` |
 | An import from Builder or frappe-ui | The matching stub in `plugin/src/types/*.d.ts` |
 | A screen | A branch in `CollectionsView.vue`'s path switch, and a `navigate` path |
 | A request | A resource in `plugin/src/resources.ts`, with a `builder_collections` cache key |

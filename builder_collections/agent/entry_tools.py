@@ -3,6 +3,7 @@ Reads and saves run at once. Deleting entries is proposed, and runs only when th
 
 import frappe
 from builder.ai.agent import pending
+from builder.ai.agent.pending import PendingAction
 
 from builder_collections.agent import as_json
 from builder_collections.builder_collections.doctype.builder_collection_entry.builder_collection_entry import (
@@ -77,7 +78,7 @@ def save_entry(ctx, args: dict) -> str:
 	)
 
 
-def request_delete_entries(ctx, args: dict) -> str | pending.PendingAction:
+def request_delete_entries(ctx, args: dict) -> str | PendingAction:
 	collection = registry.get_collection(args.get("collection"))
 	doctype = collection.entry_doctype
 	# an owned collection's entries share one table, so a name must also be of this collection
@@ -89,4 +90,4 @@ def request_delete_entries(ctx, args: dict) -> str | pending.PendingAction:
 	if not frappe.has_permission(doctype, "delete"):
 		return pending.not_permitted(f"delete {collection.label} entries")
 	summary = f"Delete {len(entries)} {collection.label} {'entry' if len(entries) == 1 else 'entries'}?"
-	return pending.PendingAction(summary, {"collection": collection.name, "entries": entries})
+	return PendingAction(summary, {"collection": collection.name, "entries": entries})

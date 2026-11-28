@@ -6,6 +6,7 @@ from urllib.parse import urlparse
 import frappe
 from bs4 import BeautifulSoup
 from builder.ai.agent import pending
+from builder.ai.agent.pending import PendingAction
 
 from builder_collections.agent import as_json
 from builder_collections.collections import registry
@@ -32,7 +33,7 @@ def try_source(ctx, args: dict) -> str:
 	return as_json(preview_source(args.get("source")))
 
 
-def request_start_import(ctx, args: dict) -> str | pending.PendingAction:
+def request_start_import(ctx, args: dict) -> str | PendingAction:
 	"""Runs the import's check first, so Bob asks the user for what the posts lack before proposing."""
 	if not (
 		frappe.has_permission(IMPORT_DOCTYPE, "create") and frappe.has_permission(ENTRY_DOCTYPE, "create")
@@ -59,7 +60,7 @@ def request_start_import(ctx, args: dict) -> str | pending.PendingAction:
 		"create_missing": sorted(importer.create_missing),
 		"total": preview["count"],
 	}
-	return pending.PendingAction(describe_import(config, collection, importer), payload)
+	return PendingAction(describe_import(config, collection, importer), payload)
 
 
 def describe_import(config: dict, collection, importer: Importer) -> str:
