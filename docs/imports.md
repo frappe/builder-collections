@@ -63,7 +63,7 @@ The dialog runs `check_import` after each change. Bob's `blog_import_start` runs
 
 - An entry with the record's slug is skipped, or updated when the import updates. Updating changes the mapped fields and the title, and keeps the rest.
 - Values are converted by the field's type. Images are copied to `Home/Builder Uploads` once each, links become absolute, and the HTML is sanitized. An address on this site, such as one in an export of entries, stays as it is.
-- The counts are committed after each record, with `notify`, so the dialog's status updates live.
+- The counts and the log are committed after each record, with `notify`, so the dialog's status and log update live.
 - A record that fails rolls back alone, with the images and entries it made, and the run goes on.
 
 The status ends as Done, or Failed when the source itself fails. The log lists each failed record and each image that could not be copied.

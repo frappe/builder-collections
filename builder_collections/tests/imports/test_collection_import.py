@@ -56,6 +56,27 @@ class TestCollectionImport(CollectionsTestCase):
 		self.assertEqual((blog_import.imported, blog_import.failed), (1, 2))
 		self.assertIn("https://blog.example.com/posts/hello-world/: Broken", blog_import.log)
 
+	def test_the_log_and_the_counts_are_saved_while_it_runs(self):
+		blog_import, saved = self.make_import(), []
+		save_progress = blog_import.save_progress
+
+		def save_and_read(*args):
+			save_progress(*args)
+			saved.append(frappe.db.get_value(IMPORT_DOCTYPE, blog_import.name, ["status", "failed", "log"]))
+
+		with (
+			patch.object(blog_import, "save_progress", save_and_read),
+			patch.object(
+				Importer, "import_record", side_effect=[frappe.ValidationError("Broken"), "imported"]
+			),
+		):
+			blog_import.run()
+		status, failed, log = saved[0]
+		self.assertEqual((status, failed), ("Running", 1))
+		self.assertIn("hello-world/: Broken", log)
+		# the feed item with no link comes before the second post
+		self.assertEqual([row[1] for row in saved], [1, 2, 2])
+
 	def test_a_source_that_cannot_be_read_fails_the_import(self):
 		blog_import = self.make_import({"type": "feed", "url": "https://blog.example.com/gone.xml"})
 		blog_import.run()

@@ -67,15 +67,22 @@ class BuilderCollectionImport(Document):
 			for record in source.get_records():
 				if error := self.import_record(importer, record):
 					failures.append(f"{record.source_url or record.title}: {error}")
+				self.save_progress("Running", source, importer, failures)
 			importer.resolve_pending()
 			status = "Done"
 		except Exception:
 			frappe.db.rollback()
-			failures.append(frappe.get_traceback())
+			importer.failures.append(frappe.get_traceback())
 			status = "Failed"
-		log = [*source.failures, *importer.failures, *failures]
-		failed = self.failed + len(source.failures)
-		self.db_set({"status": status, "failed": failed, "log": "\n".join(log)}, commit=True, notify=True)
+		self.save_progress(status, source, importer, failures)
+
+	def save_progress(self, status: str, source: Source, importer: Importer, failures: list[str]) -> None:
+		"""The counts and the log so far. A record the source cannot read never reaches the importer, so it
+		is counted from the source's failures."""
+		values = {name: self.get(name) for name in ("imported", "updated", "skipped")}
+		values["failed"] = len(source.failures) + len(failures)
+		values["log"] = "\n".join([*source.failures, *failures, *importer.failures])
+		self.db_set({"status": status, **values}, commit=True, notify=True)
 
 	def import_record(self, importer: Importer, record) -> str | None:
 		"""The error, if the record failed. A failed record rolls back alone, and the import goes on."""
@@ -88,11 +95,7 @@ class BuilderCollectionImport(Document):
 			importer.values.image_urls.clear()
 			for target in importer.values.targets.values():
 				target.names = None
-			self.failed += 1
 			return str(error) or type(error).__name__
-		finally:
-			counts = {name: self.get(name) for name in ("imported", "updated", "skipped", "failed")}
-			self.db_set(counts, commit=True, notify=True)
 		return None
 
 
