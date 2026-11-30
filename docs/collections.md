@@ -52,7 +52,7 @@ Each kind gives its own `schema` property, `make_schema()` and `entry_doctype`, 
 
 ## Schemas
 
-`collections/schema.py` has two classes with the same interface: `name`, `fields`, `title_field`, `slug_field`, `published_field`, `is_editable`, `get_entries(query, ignore_permissions)`, `count_entries(filters, ignore_permissions)`, `get_published_names(names)`, `update_fields()` and `delete()`. Code that reads entries uses only this interface, so it works for both kinds.
+`collections/schema.py` has two classes with the same interface: `name`, `fields`, `title_field`, `slug_field`, `published_field`, `is_editable`, `get_entries(query, ignore_permissions)`, `count_entries(filters, ignore_permissions)`, `get_titles(names, published_only)`, `update_fields()` and `delete()`. Code that reads entries uses only this interface, so it works for both kinds.
 
 ### `OwnedSchema`
 
@@ -89,7 +89,7 @@ It never changes the DocType or its records. `update_fields` always refuses ("Ch
 
 ## References
 
-A reference stores entry names only. A caller who needs more, such as a title, asks the target collection.
+A reference stores entry names only. A page read gives their titles (see [pages.md](pages.md#page-reads)). A caller who needs more asks the target collection.
 
 - A **reference** is a field of type `Link` whose `options` is the target collection. An owned entry keeps the name in `data`.
 - A **multi-reference** is a field of type `Table MultiSelect`. An owned entry keeps a list of names in `data`. A mapped DocType keeps child rows: its child DocType has one Link field, and `MultiReference` (`collections/references.py`) turns the rows into a list of names. `is_reference_table(field)` tells the two apart.

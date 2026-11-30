@@ -10,7 +10,7 @@ from builder_collections.builder_collections.doctype.builder_mapped_collection.b
 from builder_collections.collections.page_entries import query_page_entries
 from builder_collections.collections.registry import get_collection
 from builder_collections.collections.schema import PUBLISHED_CUSTOM_FIELD
-from builder_collections.tests.fixtures import EDITOR, CollectionsTestCase
+from builder_collections.tests.fixtures import EDITOR, CollectionsTestCase, make_entry
 
 
 class TestMappedCollection(CollectionsTestCase):
@@ -45,6 +45,15 @@ class TestMappedCollection(CollectionsTestCase):
 		self.assertEqual(query_page_entries(self.collection.schema, filters={"slug": self.hidden.name}), [])
 		with self.assertRaises(frappe.ValidationError):
 			query_page_entries(self.collection.schema, fields=["status"])
+
+	def test_a_page_reads_a_reference_to_a_mapped_collection_as_its_title(self):
+		posts = self.make_collection([{"label": "Task", "fieldtype": "Link", "options": "ToDo"}])
+		for slug, task in (("live", self.live), ("hidden", self.hidden)):
+			make_entry(posts.name, title=slug, slug=slug, published=1, task=task.name)
+
+		entries = query_page_entries(posts.schema, fields=["task"])
+
+		self.assertEqual({row["slug"]: row["task"] for row in entries}, {"live": "Live", "hidden": None})
 
 	def test_the_entries_list_reads_the_doctype_through_frappe(self):
 		rows = entries_api.get_entries(

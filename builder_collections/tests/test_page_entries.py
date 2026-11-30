@@ -3,6 +3,7 @@
 
 import frappe
 
+from builder_collections.collections.entry_preview import get_preview_entry
 from builder_collections.collections.page_entries import query_page_entries
 from builder_collections.collections.query import to_frappe_query
 from builder_collections.collections.references import get_links_to
@@ -76,7 +77,7 @@ class TestPageEntries(CollectionsTestCase):
 
 
 class TestReferences(CollectionsTestCase):
-	def test_a_page_reads_references_as_entry_names(self):
+	def test_a_page_reads_references_as_titles(self):
 		tags = self.make_collection()
 		news, tech = (make_entry(tags.name, title=title, slug=title.lower()) for title in ("News", "Tech"))
 		posts = self.make_collection(
@@ -91,7 +92,9 @@ class TestReferences(CollectionsTestCase):
 
 		[entry] = query_page_entries(posts.schema, include_drafts=True, fields=["topic", "tags"])
 
-		self.assertEqual((entry["topic"], entry["tags"]), (news, [news, tech]))
+		self.assertEqual((entry["topic"], entry["tags"]), ("News", ["News", "Tech"]))
+		preview = get_preview_entry(posts, {"title": "Not saved yet", "topic": tech, "tags": [tech, news]})
+		self.assertEqual((preview["topic"], preview["tags"]), ("Tech", ["Tech", "News"]))
 		links_to = {field["fieldname"]: field.get("links_to") for field in posts.fields}
 		self.assertEqual((links_to["topic"], links_to["tags"]), (tags.name, tags.name))
 
@@ -116,5 +119,5 @@ class TestReferences(CollectionsTestCase):
 		[page] = query_page_entries(posts.schema, fields=["topic", "tags"])
 		[editor] = query_page_entries(posts.schema, include_drafts=True, fields=["topic", "tags"])
 
-		self.assertEqual((page["topic"], page["tags"]), (None, [live]))
-		self.assertEqual((editor["topic"], editor["tags"]), (draft, [live, draft]))
+		self.assertEqual((page["topic"], page["tags"]), (None, ["News"]))
+		self.assertEqual((editor["topic"], editor["tags"]), ("Secret", ["News", "Secret"]))

@@ -73,7 +73,7 @@ def guard_delete(page, method: str | None = None) -> None:
 
 
 def is_shown(field: dict) -> bool:
-	"""A reference holds entry names only, so references and flags get no block."""
+	"""References and flags get no block. A page can still bind a reference, which gives its title."""
 	return field["fieldtype"] in SHOWN_FIELDTYPES and field["fieldname"] != "slug"
 
 

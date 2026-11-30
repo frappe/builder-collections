@@ -11,7 +11,7 @@ from frappe.model import default_fields, no_value_fields
 from builder_collections.collections.entries import (
 	count_entries,
 	delete_collection_entries,
-	get_published_names,
+	get_titles,
 	remove_data_key,
 	select_entries,
 )
@@ -74,8 +74,8 @@ class OwnedSchema:
 	def count_entries(self, filters=None, ignore_permissions: bool = True) -> int:
 		return count_entries(self, filters, ignore_permissions)
 
-	def get_published_names(self, names: set[str]) -> set[str]:
-		return get_published_names(self.name, names)
+	def get_titles(self, names: set[str], published_only: bool) -> dict[str, str]:
+		return get_titles(self.name, names, published_only)
 
 	def update_fields(self, add: list[dict], change: list[dict], remove: list[str], order: list[str]) -> None:
 		"""One save of the collection. A removed field's values leave every entry in one statement."""
@@ -198,9 +198,14 @@ class MappedSchema:
 
 		return get_count(self.doctype, filters)
 
-	def get_published_names(self, names: set[str]) -> set[str]:
-		filters = {"name": ["in", list(names)], self.published_field: 1}
-		return set(frappe.get_all(self.doctype, filters=filters, pluck="name"))
+	def get_titles(self, names: set[str], published_only: bool) -> dict[str, str]:
+		"""A record with an empty title shows its name."""
+		filters = {"name": ["in", list(names)]}
+		if published_only:
+			filters[self.published_field] = 1
+		fields = ["name", f"{self.title_field} as title"]
+		rows = frappe.get_all(self.doctype, filters=filters, fields=fields)
+		return {row.name: row.title or row.name for row in rows}
 
 	@property
 	def title_field(self) -> str:

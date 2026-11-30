@@ -14,7 +14,7 @@ Each decision was made after discussion. Raise a change with the maintainer befo
 | Entries in the dashboard | `entries_api.py`, with the user's permissions. Mapped collections still use Frappe's own methods for Bulk Edit, Export and Delete | Frappe's own methods only, used until owned entries moved to one table, where no DocType holds one collection's entries |
 | Page reads | One function, `query_page_entries(schema, ...)`: past permissions, collection fields only, published only unless `include_drafts`, draft references dropped | Wrapper classes (`EntryQuery`, `PageEntries`, `PageRead`). Tried, removed |
 | `to_frappe_query` | One function that reads top to bottom as one query | Six small functions. Tried, reverted |
-| References | Entry names only. A caller who needs details asks the target collection | Joins such as `tags.entry.title`. They skip the page rules |
+| References | Entries store names. Page reads give titles, through the target collection's schema, so the page rules hold. A caller who needs more asks the target collection | Names in page data, which a page showed as ids. Joins such as `tags.entry.title`. They skip the page rules |
 | Reference target | `get_links_to(field)` is the one owner. The word is `links_to` | `get_reference_targets`, and the word "target" |
 | Collection List template | One "Collection List" template, with a collection picker in the right panel | One template per collection |
 | Filters | `=, !=, in, like, >, <` on collection fields, no dotted paths. Published forced last | Full Frappe filters |

@@ -4,7 +4,7 @@ import frappe
 from builder.builder.doctype.builder_page.builder_page import BuilderPageRenderer
 from frappe import _
 
-from builder_collections.collections.page_entries import flatten_multi_references
+from builder_collections.collections.page_entries import flatten_multi_references, show_reference_titles
 
 PREVIEW_FLAG = "builder_collections_preview_entry"
 
@@ -25,6 +25,7 @@ def get_preview_entry(collection, entry: dict) -> frappe._dict:
 	keys = ("name", "title", "slug", "published", "modified", *collection.fieldnames)
 	shaped = frappe._dict({key: entry.get(key) for key in keys})
 	flatten_multi_references(collection.schema, [shaped], collection.fieldnames)
+	show_reference_titles(collection.schema, [shaped], collection.fieldnames, include_drafts=True)
 	return shaped
 
 

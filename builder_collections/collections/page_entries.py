@@ -2,7 +2,7 @@
 
 Pages read past permissions, because visitors are often Guests. So a read touches the
 collection's fields only, and without drafts it sees published entries only. That includes
-references: a draft that a reference points at is left out, so not even its name reaches a Guest.
+references: a page gets the titles of the entries they hold, and a draft's title never reaches a Guest.
 
 The dashboard reads and writes entries with the user's permissions, through `entries_api`,
 and does not use this module.
@@ -33,8 +33,7 @@ def query_page_entries(
 	)
 	entries = schema.get_entries(frappe_query)
 	flatten_multi_references(schema, entries, fields or [])
-	if not include_drafts:
-		hide_draft_references(schema, entries, fields or [])
+	show_reference_titles(schema, entries, fields or [], include_drafts)
 	return entries
 
 
@@ -47,19 +46,21 @@ def flatten_multi_references(schema, entries: list[dict], fields: list[str]) -> 
 			entry[fieldname] = reference.to_names(entry.get(fieldname))
 
 
-def hide_draft_references(schema, entries: list[dict], fields: list[str]) -> None:
-	"""Removes references to draft entries, so a Guest never learns that a draft exists.
+def show_reference_titles(schema, entries: list[dict], fields: list[str], include_drafts: bool) -> None:
+	"""Replaces entry names with titles. Without drafts, references to drafts go, so a Guest never learns
+	that a draft exists.
 
-	A post whose tags are `["a1", "c3"]`, where `c3` is a draft, keeps `["a1"]`.
+	A post whose tags are `["a1", "c3"]`, where `c3` is a draft, gets `["News"]`.
 	A post whose topic is the draft `c3` gets no topic.
 	"""
 	for field in schema.fields:
 		links_to = get_links_to(field) if field.fieldname in fields else None
 		if not links_to:
 			continue
-		published = get_published_names(links_to, get_referenced_names(entries, field.fieldname))
+		names = get_referenced_names(entries, field.fieldname)
+		titles = get_titles(links_to, names, published_only=not include_drafts)
 		for entry in entries:
-			entry[field.fieldname] = keep_published(entry.get(field.fieldname), published)
+			entry[field.fieldname] = to_titles(entry.get(field.fieldname), titles)
 
 
 def get_referenced_names(entries: list[dict], fieldname: str) -> set[str]:
@@ -74,15 +75,14 @@ def get_referenced_names(entries: list[dict], fieldname: str) -> set[str]:
 	return names
 
 
-def keep_published(value: list[str] | str | None, published: set[str]) -> list[str] | str | None:
-	"""A list keeps its published names. A single name stays only if it is published."""
+def to_titles(value: list[str] | str | None, titles: dict[str, str]) -> list[str] | str | None:
 	if isinstance(value, list):
-		return [name for name in value if name in published]
-	return value if value in published else None
+		return [titles[name] for name in value if name in titles]
+	return titles.get(value)
 
 
-def get_published_names(collection: str, names: set[str]) -> set[str]:
-	"""Which of `names` are published entries of `collection`, in one query."""
+def get_titles(collection: str, names: set[str], published_only: bool) -> dict[str, str]:
+	"""The titles of `names` in `collection`, in one query."""
 	if not names:
-		return set()
-	return get_cached_collection(collection).schema.get_published_names(names)
+		return {}
+	return get_cached_collection(collection).schema.get_titles(names, published_only)

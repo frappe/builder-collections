@@ -39,9 +39,9 @@ A page read goes past the user's permissions, because most visitors are Guests. 
 `collections/page_entries.query_page_entries(schema, fields, filters, order_by, start, page_length, include_drafts=False)`:
 
 - Each entry has `name`, `title`, `slug`, `published` and `modified`, plus the fields asked for. These are collection words. A mapped `User` gives `full_name as title`, for example.
-- A multi-reference comes back as a list of names, such as `["a1", "c3"]`.
+- A reference comes back as the title of its entry, such as `"Ankush"`, and a multi-reference as a list of titles, such as `["News", "Tech"]`. The entry still stores names. `show_reference_titles` reads the target collection once for each reference field. A Link outside the collections, such as `User`, stays a name.
 - Without drafts, it adds `published = 1` last, so no caller filter can undo it.
-- Without drafts, it also drops references to draft entries. A post whose tags are `["a1", "c3"]`, where `c3` is a draft, gets `["a1"]`. A Guest never learns that a draft exists, not even its name.
+- Without drafts, it also drops references to draft entries. A post whose tags are `["a1", "c3"]`, where `c3` is a draft, gets `["News"]`. A Guest never learns that a draft exists, not even its title.
 
 `collections/query.to_frappe_query(schema, ...)` checks the query and builds the arguments for `schema.get_entries`: `frappe.get_all` for a mapped collection, `Builder Collection Entry` for an owned one. It reads top to bottom as one query, on purpose.
 
@@ -98,7 +98,7 @@ The plugin makes these blocks (`plugin/src/editor/entryBlocks.ts`). The server d
 
 - **Entry Details.** A column with one block per shown field, in field order. A new template page starts with it: `make_template_page` builds the same block on the server.
 - **One field.** The Insert panel's "Fields" group has one template per shown field.
-- **Which fields show.** Data, Small Text, Text Editor, Attach Image, Date and Int. Not the slug, not Check, and not references, because a reference holds only names.
+- **Which fields show.** Data, Small Text, Text Editor, Attach Image, Date and Int. Not the slug, not Check, and not references. A page can still bind a reference, which gives its title.
 - **Bindings.** A text block binds `innerHTML` to `builder_collections.entry.<field>`. An image binds `src`. The title is an `h1`.
 - **Rich text** uses Builder's HTML block (`originalElement: "__raw_html__"`), because the editor draws bound HTML only there.
 - **Empty fields.** Builder shows a block's own text, here the field's label, when its value is empty. So each block has a `visibilityCondition` on its own field, and hides on the live site and in previews when the field is empty. Numbers have no condition, because 0 would hide. Pages filled before this have no condition.
@@ -118,7 +118,7 @@ An entry is published when its published field is 1: `published` for an owned co
 The entry form can show the template page with the form's values before Save. `api.get_entry_preview_html(collection, entry)` calls `collections/entry_preview.get_entry_preview_html`:
 
 1. Checks read permission on the template page.
-2. Shapes the entry as a page read gives it (`get_preview_entry`), with multi-references as names, and puts it in `frappe.flags.builder_collections_preview_entry`.
+2. Shapes the entry as a page read gives it (`get_preview_entry`), with references as titles, and puts it in `frappe.flags.builder_collections_preview_entry`.
 3. Replaces `form_dict` with `slug` only. Builder quotes every request argument into the page's query string, and `entry` is a dict. A new entry previews with an empty slug, because `None` cannot be quoted.
 4. Renders the page as Builder's `get_page_preview_html` does, with `for_preview` set, but queues no thumbnail, because this runs while the user types.
 

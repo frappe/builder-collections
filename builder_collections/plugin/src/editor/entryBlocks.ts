@@ -40,7 +40,7 @@ const getImage = (field: Field, key: string) => ({
 	dynamicValues: [bind(key, "attribute", "src")],
 });
 
-/** A reference holds entry names only, and a page reads the target collection for its details, so references and flags get no block. */
+/** References and flags get no block. A page can still bind a reference, which gives its title. */
 export const isShown = (field: Field) =>
 	["Attach Image", "Text Editor", "Data", "Small Text", "Date", "Int"].includes(field.fieldtype) &&
 	field.fieldname !== "slug";

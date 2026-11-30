@@ -196,9 +196,11 @@ def to_entry(row: dict, keys: list[str]) -> dict:
 	return row
 
 
-def get_published_names(collection: str, names: set[str]) -> set[str]:
-	filters = {"collection": collection, "name": ["in", list(names)], "published": 1}
-	return set(frappe.get_all(ENTRY_DOCTYPE, filters=filters, pluck="name"))
+def get_titles(collection: str, names: set[str], published_only: bool) -> dict[str, str]:
+	filters = {"collection": collection, "name": ["in", list(names)]}
+	if published_only:
+		filters["published"] = 1
+	return dict(frappe.get_all(ENTRY_DOCTYPE, filters=filters, fields=["name", "title"], as_list=True))
 
 
 def get_existing_names(collection: str, names: set[str]) -> set[str]:
