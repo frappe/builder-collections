@@ -1,12 +1,13 @@
 <!-- A collection's fields as the entry form shows them. Click a field to edit it. Drag it by its handle to reorder it. -->
 <template>
+	<!-- the margin offsets a card's padding and border, so its input lines up with the page column -->
 	<Draggable
 		v-model="fields"
 		:itemKey="(field: DraftField) => field.key"
 		handle=".field-drag-handle"
 		:disabled="readOnly"
 		:move="canMove"
-		class="flex flex-col gap-1">
+		class="-mx-[13px] flex flex-col gap-1">
 		<template #item="{ element: field }">
 			<div
 				class="group flex flex-col gap-1.5 rounded-6 border p-3"
