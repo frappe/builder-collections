@@ -9,7 +9,7 @@
 			:editable="!disabled"
 			:uploadFunction="uploadImage"
 			placeholder="Write something…"
-			@update:modelValue="(value: string) => emit('update:modelValue', value)">
+			@update:modelValue="update">
 			<div class="flex flex-col rounded-4 bg-surface-gray-2" :inert="disabled">
 				<EditorFixedMenu
 					:editor="editor"
@@ -40,19 +40,35 @@ import {
 	Separator,
 } from "frappe-ui/editor";
 import { upload } from "frappe-ui";
-import { onMounted, ref } from "vue";
+import { onMounted, ref, watch } from "vue";
 
 /** frappe-ui's TipTap editor. The value is HTML, which a page binds as the block's inner HTML. */
-defineProps<{ label: string; modelValue: string | null; disabled?: boolean }>();
+const props = defineProps<{ label: string; modelValue: string | null; disabled?: boolean }>();
 const emit = defineEmits<{ "update:modelValue": [value: string] }>();
 
-/** The editor gives headings ids, and adds a last paragraph after a list, at its first transaction, which can
- * be a click. This runs them when it opens, with no update, so a click is not an edit. */
+/** The editor also changes its document by itself, as it opens or at a click: ids on headings, a paragraph
+ * after a last list, image sizes. Those changes are appended to a transaction that changes nothing, or stay out
+ * of the undo history, and a value from outside prevents its update. The value changes only after a person's
+ * edit, until a value comes from outside. */
 const richText = ref<any>(null);
+let hasEdit = false;
+let emitted: string | null = null;
 onMounted(() =>
-	richText.value.editor.on("create", ({ editor }: any) =>
-		editor.view.dispatch(editor.state.tr.setMeta("preventUpdate", true).setMeta("addToHistory", false)),
-	),
+	richText.value.editor.on("transaction", ({ transaction }: any) => {
+		const isOwn = transaction.getMeta("preventUpdate") || transaction.getMeta("addToHistory") === false;
+		hasEdit ||= transaction.docChanged && !isOwn;
+	}),
+);
+const update = (value: string) => {
+	if (!hasEdit) return;
+	emitted = value;
+	emit("update:modelValue", value);
+};
+watch(
+	() => props.modelValue,
+	(value) => {
+		if (value !== emitted) hasEdit = false;
+	},
 );
 
 const MENU = [
