@@ -1,13 +1,19 @@
 <template>
 	<Dialog v-model:open="open" :title="selected ? describeRoute(selected) : 'Imports'" size="2xl">
+		<template v-if="selected" #title>
+			<div class="flex flex-col items-start gap-1.5">
+				<button
+					type="button"
+					class="-ml-1 flex items-center gap-1 rounded-4 pr-1 text-p-sm text-ink-gray-6 hover:text-ink-gray-9"
+					@click="selectedName = ''">
+					<span class="lucide-chevron-left size-4" aria-hidden="true" />
+					All imports
+				</button>
+				<!-- as the Dialog's own title -->
+				<h3 class="text-2xl-semibold leading-6 text-ink-gray-8">{{ describeRoute(selected) }}</h3>
+			</div>
+		</template>
 		<div v-if="selected" class="flex flex-col gap-4">
-			<button
-				type="button"
-				class="flex items-center gap-1 self-start text-p-sm text-ink-gray-6 hover:text-ink-gray-9"
-				@click="selectedName = ''">
-				<span class="lucide-chevron-left size-4" aria-hidden="true" />
-				All imports
-			</button>
 			<ImportProgress v-if="isImportActive(selected)" :row="selected" />
 			<div class="flex flex-wrap items-center gap-2 text-p-sm text-ink-gray-7">
 				<span>{{ getImportResult(selected).text }}</span>
