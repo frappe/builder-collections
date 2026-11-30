@@ -52,7 +52,14 @@
 				</div>
 			</div>
 		</div>
-		<EntryPagePreview v-if="showsPreview" :collection="collection" :entry="doc" />
+		<EntryPagePreview
+			v-if="showsPreview"
+			:collection="collection"
+			:entry="doc"
+			:canEdit="Boolean(editHref)"
+			@edit="openEditor"
+			@hide="isPreviewShown = false"
+		/>
 	</div>
 </template>
 

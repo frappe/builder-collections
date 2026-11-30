@@ -12,6 +12,22 @@
 				:aria-label="option.label"
 				:tooltip="option.label"
 				@click="deviceName = option.value" />
+			<div class="mx-1 h-4 border-l border-outline-gray-2" />
+			<Button
+				v-if="canEdit"
+				variant="ghost"
+				size="sm"
+				:icon="lucideIcon('lucide-pencil')"
+				aria-label="Edit Template Page"
+				tooltip="Edit Template Page"
+				@click="emit('edit')" />
+			<Button
+				variant="ghost"
+				size="sm"
+				:icon="lucideIcon('lucide-eye-off')"
+				aria-label="Hide Preview"
+				tooltip="Hide Preview"
+				@click="emit('hide')" />
 		</div>
 		<!-- Fill keeps a thin margin under the floating toolbar. A device keeps room for it at the bottom, and as much at the top, so the device stays centered -->
 		<div
@@ -50,8 +66,9 @@ import { onListUpdate } from "../resources";
  * The collection's template page with the entry as the form holds it, before Save. Each device keeps
  * the width of Builder's own preview and a screen's shape, scaled down to fit.
  */
-/** `entry` is the form as it stands, before Save. */
-const props = defineProps<{ collection: Collection; entry: Record<string, unknown> }>();
+/** `entry` is the form as it stands, before Save. `canEdit` shows the button that edits the template page. */
+const props = defineProps<{ collection: Collection; entry: Record<string, unknown>; canEdit: boolean }>();
+const emit = defineEmits<{ edit: []; hide: [] }>();
 
 const DEVICES = {
 	desktop: { label: "Desktop", icon: "lucide-monitor", width: 1400, height: 875 },
