@@ -10,7 +10,13 @@
 			</div>
 
 			<template v-if="step === 0">
-				<Combobox v-model="sourceType" label="Import from" :options="sourceOptions" />
+				<!-- below its input, as two-line options over it cover the label -->
+				<Select
+					v-model="sourceType"
+					class="w-full"
+					label="Import from"
+					side="bottom"
+					:options="sourceOptions" />
 				<form v-if="!sourceKind.accept" @submit.prevent="url.trim() && readSource()">
 					<FormControl
 						v-model="url"
@@ -163,7 +169,7 @@
 
 <script setup lang="ts">
 import { lucideIcon } from "builder";
-import { Button, Combobox, Dialog, FormControl, FormLabel, ScrollArea, upload } from "frappe-ui";
+import { Button, Dialog, FormControl, FormLabel, ScrollArea, Select, upload } from "frappe-ui";
 import { computed, ref, watch } from "vue";
 import { collections, isMapped, loadCollections, type Collection, type Navigate } from "../collections";
 import { getErrorMessage } from "../errors";
@@ -229,10 +235,7 @@ const sourceOptions = IMPORT_SOURCES.map(({ value, label, icon, summary }) => ({
 	icon,
 	description: summary,
 }));
-// a cleared select falls back on the first source, so the step always has an input
-const sourceKind = computed(
-	() => IMPORT_SOURCES.find((source) => source.value === sourceType.value) ?? IMPORT_SOURCES[0],
-);
+const sourceKind = computed(() => IMPORT_SOURCES.find((source) => source.value === sourceType.value)!);
 const title = computed(() => {
 	if (step.value === 3 && startedImport.value?.status === "Done") return "Import done";
 	if (step.value === 3 && startedImport.value?.status === "Failed") return "Import failed";

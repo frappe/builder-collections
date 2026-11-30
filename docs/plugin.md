@@ -49,7 +49,7 @@ It also imports Builder's `confirm` from `builder/internal/utils/helpers`. That 
 
 ### Import
 
-See [imports.md](imports.md). `collection/ImportDialog.vue` is one Dialog with four steps, as in frappe-ui's "New project setup" example: the source (a `Combobox`, and the address or a file drop zone in Builder's dashed style), the fields (`collection/ImportFieldMap.vue`), the check, and started. Each change to the mapping runs `check_import` again. `collection/ImportStatus.vue` sits in `CollectionsHeader.vue`, so every Collections screen shows "2 imports running" while imports run, and a toast says when one ends. Past imports open from **Import History** in the More menu of the Collections list, or of a collection for its own imports, in `collection/ImportHistory.vue`. `importsResource` reads `Builder Collection Import` through Frappe's own list method, and `onListUpdate` reloads it.
+See [imports.md](imports.md). `collection/ImportDialog.vue` is one Dialog with four steps, as in frappe-ui's "New project setup" example: the source (a `Select`, and the address or a file drop zone in Builder's dashed style), the fields (`collection/ImportFieldMap.vue`), the check, and started. Each change to the mapping runs `check_import` again. `collection/ImportStatus.vue` sits in `CollectionsHeader.vue`, so every Collections screen shows "2 imports running" while imports run, and a toast says when one ends. Past imports open from **Import History** in the More menu of the Collections list, or of a collection for its own imports, in `collection/ImportHistory.vue`. `importsResource` reads `Builder Collection Import` through Frappe's own list method, and `onListUpdate` reloads it.
 
 ### Collection editor
 
