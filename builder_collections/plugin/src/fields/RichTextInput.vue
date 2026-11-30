@@ -2,6 +2,7 @@
 	<div class="flex flex-col gap-1.5">
 		<span class="text-xs text-ink-gray-5">{{ label }}</span>
 		<Editor
+			ref="richText"
 			v-slot="{ editor }"
 			:modelValue="modelValue"
 			:extensions="[RichTextKit]"
@@ -39,10 +40,20 @@ import {
 	Separator,
 } from "frappe-ui/editor";
 import { upload } from "frappe-ui";
+import { onMounted, ref } from "vue";
 
 /** frappe-ui's TipTap editor. The value is HTML, which a page binds as the block's inner HTML. */
 defineProps<{ label: string; modelValue: string | null; disabled?: boolean }>();
 const emit = defineEmits<{ "update:modelValue": [value: string] }>();
+
+/** The editor gives headings ids, and adds a last paragraph after a list, at its first transaction, which can
+ * be a click. This runs them when it opens, with no update, so a click is not an edit. */
+const richText = ref<any>(null);
+onMounted(() =>
+	richText.value.editor.on("create", ({ editor }: any) =>
+		editor.view.dispatch(editor.state.tr.setMeta("preventUpdate", true).setMeta("addToHistory", false)),
+	),
+);
 
 const MENU = [
 	Bold,
