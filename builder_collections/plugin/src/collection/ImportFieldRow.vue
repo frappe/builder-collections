@@ -12,6 +12,7 @@
 				:modelValue="column"
 				@update:modelValue="(value: string) => emit('column', value)" />
 			<p v-if="sample" class="truncate text-p-xs text-ink-gray-5">{{ sample }}</p>
+			<p v-if="hint" class="text-p-xs text-ink-gray-5">{{ hint }}</p>
 			<p v-for="line in prompts" :key="line" class="text-p-xs text-ink-amber-6">{{ line }}</p>
 			<FormControl
 				v-if="unmatched.length && column"
@@ -60,6 +61,8 @@ const props = defineProps<{
 	/** how many of the `read` records leave the column empty, when the field is required */
 	gap: number;
 	read: number;
+	/** how many of the `read` records have no value for the field */
+	empty: number;
 	policy: Policy;
 	defaultValue: unknown;
 	canCreate: boolean;
@@ -97,7 +100,8 @@ const prompts = computed(() => {
 	if (props.unmatched.length && props.column)
 		lines.push(`Not in ${props.targetLabel}: ${shownNames.value}`);
 	if (props.gap) lines.push(`${props.gap} of ${props.read} have no ${label}. Pick one${orNew}.`);
-	else if (props.column && (props.policy === "use" || props.defaultValue)) lines.push(`If empty:`);
+	else if (props.column && !hint.value && (props.policy === "use" || props.defaultValue))
+		lines.push(`If empty:`);
 	if (!props.column && props.field.reqd && !props.defaultValue) {
 		lines.push(
 			props.field.links_to
@@ -108,11 +112,27 @@ const prompts = computed(() => {
 	return lines.length || !props.problem ? lines : [props.problem];
 });
 
+/** An optional reference that records leave empty can take one entry. Names with no
+ * entry have their own choice, which comes first. */
+const canFillReference = computed(
+	() =>
+		Boolean(props.field.links_to) &&
+		!props.field.reqd &&
+		props.empty > 0 &&
+		(!props.unmatched.length || props.policy === "create"),
+);
+
+const hint = computed(() => {
+	if (!canFillReference.value) return "";
+	if (!props.column) return "Optional. Pick one for all.";
+	if (props.empty === props.read) return "Empty in the source. Pick one for all, or leave it empty.";
+	return `${props.empty} of ${props.read} are empty. Pick one for them, or leave them empty.`;
+});
+
 /** One value for every entry: for a field no column fills that needs one, for records its column leaves
  * empty, or for names to stand in for. */
-const needsValue = computed(() =>
-	props.column
-		? props.policy === "use" || props.gap > 0 || Boolean(props.defaultValue)
-		: Boolean(props.field.reqd) || Boolean(props.defaultValue),
-);
+const needsValue = computed(() => {
+	if (props.defaultValue || canFillReference.value) return true;
+	return props.column ? props.policy === "use" || props.gap > 0 : Boolean(props.field.reqd);
+});
 </script>

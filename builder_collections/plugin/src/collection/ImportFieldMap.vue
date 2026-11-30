@@ -36,6 +36,8 @@ const props = defineProps<{
 	records: ImportRecord[];
 	/** how many records the preview read */
 	read: number;
+	/** how many of them have a value in each column */
+	filled: Record<string, number>;
 	check: ImportCheck | null;
 	collectionLabel: string;
 }>();
@@ -103,6 +105,7 @@ const getRow = (field: Field) => {
 		unmatched: props.check?.unmatched[field.fieldname] ?? [],
 		gap: props.check?.gaps[field.fieldname] ?? 0,
 		read: props.read,
+		empty: column ? props.read - (props.filled[column] ?? 0) : props.read,
 		policy: getPolicy(field.fieldname),
 		defaultValue: defaults.value[field.fieldname],
 		canCreate: Boolean(props.check?.can_create[field.fieldname]),
@@ -126,14 +129,13 @@ const setPolicy = (fieldname: string, policy: Policy) => {
 	createMissing.value = policy === "create" ? [...others, fieldname] : others;
 };
 
-/** A new name is created once, so the field joins those whose new names become entries. */
 /** A typed new name is created, so the field joins those that create names. Picking an existing entry
  * leaves "create them" on for a mapped column's unknown names: the value then fills only the gaps. */
 const setDefault = (fieldname: string, value: unknown, isNew: boolean) => {
 	defaults.value = { ...defaults.value, [fieldname]: value };
 	const others = createMissing.value.filter((name) => name !== fieldname);
 	if (isNew) createMissing.value = [...others, fieldname];
-	else if (!getColumn(fieldname)) createMissing.value = others;
+	else if (!props.check?.unmatched[fieldname]) createMissing.value = others;
 };
 
 const getHandlers = (field: Field) => ({

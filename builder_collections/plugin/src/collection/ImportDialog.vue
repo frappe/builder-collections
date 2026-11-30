@@ -62,6 +62,7 @@
 						:columns="preview.columns"
 						:records="preview.sample_records"
 						:read="preview.read"
+						:filled="preview.filled"
 						:check="check"
 						:collectionLabel="collectionLabel" />
 					<FormControl
@@ -357,16 +358,13 @@ const notes = computed(() =>
 			: []),
 		...createMissing.value.map((fieldname) => {
 			const field = targetFields.value.find((row) => row.fieldname === fieldname);
-			// a name typed for every entry, or the names no entry has
-			const names = getColumnFor(fieldname)
-				? (check.value?.unmatched[fieldname] ?? [])
-				: [defaults.value[fieldname]];
+			// the names no entry has, or a name typed for every entry
+			const names = check.value?.unmatched[fieldname] ?? [defaults.value[fieldname]].filter(Boolean);
 			return names.length ? `New entries in ${field?.label ?? fieldname}: ${names.join(", ")}.` : "";
 		}),
 	].filter(Boolean),
 );
 
-const getColumnFor = (fieldname: string) => Object.values(fieldMap.value).includes(fieldname);
 const collectionLabel = computed(
 	() => collections.value.find((row) => row.name === collection.value)?.label ?? "",
 );

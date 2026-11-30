@@ -71,6 +71,19 @@ class TestFeedSource(IntegrationTestCase):
 		self.assertIn("<p>Inline</p>", post.values["body"])
 
 
+ATOM_AUTHORS = """<feed xmlns="http://www.w3.org/2005/Atom"><title>Jane</title><author><name>Jane Doe</name></author>
+<entry><title>Own</title><link href="/own"/><author><name>Guest</name></author><summary>Text</summary></entry>
+<entry><title>Inherited</title><link href="/inherited"/><summary>Text</summary></entry>
+</feed>"""
+
+
+class TestFeedAuthor(IntegrationTestCase):
+	def test_an_atom_entry_with_no_author_has_the_feeds(self):
+		serve(self, {"https://blog.example.com/atom.xml": (ATOM_AUTHORS, "application/atom+xml")})
+		posts = get_source({"type": "feed", "url": "https://blog.example.com/atom.xml"}).get_records()
+		self.assertEqual([post.values["author"] for post in posts], ["Guest", "Jane Doe"])
+
+
 NO_COVER_RSS = """<rss xmlns:content="http://purl.org/rss/1.0/modules/content/"><channel>
 <item><title>Lead</title><link>https://blog.example.com/lead/</link><content:encoded><![CDATA[<figure><img src="https://blog.example.com/hero.png"></figure><p>Text</p>]]></content:encoded></item>
 <item><title>Inline</title><link>https://blog.example.com/inline/</link><content:encoded><![CDATA[<p>Text first</p><figure><img src="https://blog.example.com/inside.png"></figure>]]></content:encoded></item>

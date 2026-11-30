@@ -121,10 +121,11 @@ def get_html(item: Tag, names: tuple[str, ...]) -> str:
 
 
 def get_author(item: Tag) -> str | None:
-	"""dc:creator, or Atom's author name. RSS's own author is an email address, so it comes last."""
+	"""dc:creator, or Atom's author name. RSS's own author is an email address, so it comes last.
+	An Atom entry with no author has the feed's."""
 	if name := first_text(item, ("dc:creator",)):
 		return name
-	author = item.find("author")
+	author = item.find("author") or item.parent.find("author", recursive=False)
 	if author and (name := author.find("name")):
 		return name.get_text(strip=True)
 	return (author and author.get_text(strip=True)) or None
