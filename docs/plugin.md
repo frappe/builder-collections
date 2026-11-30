@@ -82,7 +82,7 @@ See [imports.md](imports.md). `collection/ImportDialog.vue` is one Dialog with f
 - **References** show the target entry's title, not its name (`useReferenceTitles`, one `name in` query per reference column). A mapped target has no title, so it keeps the name.
 - **Images** show as small thumbnails.
 - **Loading.** A spinner in the empty slot until the first answer. No skeletons.
-- **Actions.** While rows are selected, the header shows an Actions menu in place of New Entry, as Desk does. Edit (`entry/BulkEdit.vue`), Export (a CSV) and Delete (after Builder's `confirm`). An owned collection uses `entries_api.update_entries`, `export_entries` and `delete_entries`. A mapped one uses Frappe's `submit_cancel_or_update_docs`, `export_query` and `delete_items`. A multi-reference cannot be bulk edited.
+- **Actions.** While rows are selected, the header shows an Actions menu in place of New Entry, as Desk does. Edit (`entry/BulkEdit.vue`, a dialog), Export (a CSV) and Delete (after Builder's `confirm`). An owned collection uses `entries_api.update_entries`, `export_entries` and `delete_entries`. A mapped one uses Frappe's `submit_cancel_or_update_docs`, `export_query` and `delete_items`. A multi-reference cannot be bulk edited. An empty value clears the field after a warning, except on a required field or a Check, which need a value.
 - **Import.** An empty collection has an Import button, and the collection's More menu has Import…. Both open the import dialog for this collection. See [imports.md](imports.md).
 - A mapped collection's main button is "Open in Desk".
 

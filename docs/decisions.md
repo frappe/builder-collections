@@ -31,7 +31,7 @@ Each decision was made after discussion. Raise a change with the maintainer befo
 
 | Topic | Decision | Refused |
 | --- | --- | --- |
-| Flow | Webflow's CMS flow: a collection and its fields on one page. No dialogs, except Builder's `confirm` and the editor's Edit entry dialog | A separate panel view. Settings inside a field row. Popovers beside the row |
+| Flow | Webflow's CMS flow: a collection and its fields on one page. No dialogs, except Builder's `confirm`, the editor's Edit entry dialog, bulk edit, and the imports | A separate panel view. Settings inside a field row. Popovers beside the row |
 | Collection editor | Desk's DocType form builder look: cards, a properties column, Fields and Settings tabs | +, duplicate and × buttons on each card |
 | Entries list | Frappe's `@framework/ui` list view, as Desk's. An owned collection's meta comes from `get_entry_meta`, put in the cache key the list view reads | Our own copy of the list controls. A Frappe change to let a caller give the meta |
 | Import | One import for every source (blog feed, scrape recipe, CSV, WordPress, Medium): columns map to fields, references match by title, and a check runs before the import starts. Required fields stay required for drafts | Desk's Data Import on `Builder Collection Entry`, which would ask for the fields as one JSON column. A separate CSV import, which could not copy images or match references. Letting an import leave required fields empty, as Webflow does |

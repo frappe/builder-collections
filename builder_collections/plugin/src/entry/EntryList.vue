@@ -35,11 +35,11 @@
 		</div>
 
 		<BulkEdit
-			v-if="isEditing && selection.length"
+			v-if="isEditing"
+			v-model:open="isEditing"
 			:collection="collection"
 			:fields="fieldsResource.data ?? []"
 			:names="selection"
-			@close="isEditing = false"
 			@updated="onUpdated"
 		/>
 
