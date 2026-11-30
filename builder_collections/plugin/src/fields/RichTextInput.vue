@@ -14,7 +14,7 @@
 					:editor="editor"
 					:items="MENU"
 					size="sm"
-					class="border-b border-outline-gray-1 p-1" />
+					class="no-scrollbar overflow-x-auto border-b border-outline-gray-1 p-1" />
 				<EditorContent :editor="editor" class="min-h-32 px-3 py-2 text-base text-ink-gray-8" />
 			</div>
 		</Editor>

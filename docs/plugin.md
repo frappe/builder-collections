@@ -20,7 +20,7 @@
 | `blockTemplates` | "Entry Details" in the Collections group, on a template page only | `editor/templatePage.ts` |
 | `blockTemplates` | One template per field in a "Fields" group, on a template page only | `editor/templatePage.ts` |
 | `propertySections` | "Collection List" options at the top of the right panel, when a list is selected | `editor/index.ts` |
-| `toolbarItems` | The preview entry picker and the edit pencil, on a template page only | `editor/PreviewEntry.vue` |
+| `leftPanelTabs` | The Entry panel, on a template page only | `editor/EntryPanel.vue` |
 | `setOpenHandler` | "Open" on the plugin goes to the Collections view | `main.ts` |
 
 It also imports Builder's `confirm` from `builder/internal/utils/helpers`. That is a private module, so a Builder change can break it without notice.
@@ -99,8 +99,8 @@ See [imports.md](imports.md). `collection/ImportDialog.vue` is one Dialog with f
 | Others | `FormControl` of the matching type |
 
 - Uploads use frappe-ui `upload()` as public files in `Home/Builder Uploads`, through Frappe's `upload_file`. So access roles without Builder Page write can upload.
-- `entry/entryDraft.ts` (`useEntryDraft`) owns load, edit and save. The dashboard form and the editor's edit dialog both use it. A new entry's slug follows its title until the user types a slug. A fresher copy from the server replaces the form only until the first edit.
-- `saveShortcut.ts`: Cmd+S (Ctrl+S) saves while Save could be clicked. It works on the entry form, the edit dialog, the collection editor and Map a DocType.
+- `entry/entryDraft.ts` (`useEntryDraft`) owns load, edit and save. The dashboard form and the editor's Entry panel both use it. A new entry's slug follows its title until the user types a slug. A fresher copy from the server replaces the form only until the first edit.
+- `saveShortcut.ts`: Cmd+S (Ctrl+S) saves while Save could be clicked. It works on the entry form, the collection editor and Map a DocType.
 - The Actions menu has Show Preview, Edit Template Page and Delete.
 - **Edit Template Page** opens the editor at `/page/<template>?slug=<saved slug>` with `window.open`. The new tab gets a copy of this tab's sessionStorage, so a dev plugin loads there too.
 
@@ -122,8 +122,9 @@ See [imports.md](imports.md). `collection/ImportDialog.vue` is one Dialog with f
 
 - **Entry Details** and the **Fields** group (see [pages.md](pages.md#template-page-blocks)).
 - A new template page already has Entry Details, from the server (see [pages.md](pages.md#template-page-blocks)). `editor/entryBlocks.ts` and `collections/template_page.py` build the same block, so a change goes in both.
-- **Preview entry picker** (`editor/PreviewEntry.vue`). An eye in the right toolbar lists the 200 newest entries, drafts included. A pick calls `pageStore.setRouteVariable("slug", ...)`, as Builder's URL Variables do, so the canvas reloads its data. With no slug, or a slug whose entry is gone, it picks the newest entry. A slug is called gone only when the list holds every entry, so an older pick is never replaced.
-- **Edit entry.** A pencil opens `editor/EntryEditDialog.vue`, a dialog with the same inputs as the dashboard. After Save, a changed slug moves the preview, or else the page data reloads. A mapped collection's pencil opens Desk.
+- **The page's entry** (`editor/pageEntry.ts`, `usePageEntry`). It runs from the plugin's install, so it needs no open panel. It loads the 200 newest entries, drafts included. With no slug, or a slug whose entry is gone, it picks the newest entry. A slug is called gone only when the list holds every entry, so an older pick is never replaced. It sets the slug with `pageStore.setRouteVariable("slug", ...)`, as Builder's URL Variables do, so the canvas reloads its data.
+- **Entry panel** (`editor/EntryPanel.vue`). A lazy left panel tab with a picker of those entries. Another page has no Entry tab, so the plugin goes back to Layers there.
+- **Edit entry.** Below the picker, `editor/EntryPanelForm.vue` has the same inputs as the dashboard. After Save, a changed slug moves the page, or else the page data reloads. A mapped collection has Edit in Desk. The form follows the page while it has no unsaved edits. Picking another entry, or opening another page in the editor, asks before it discards edits. The dashboard does not ask, because Builder keeps the editor alive. Cmd+S stays Builder's Save Version.
 
 ### Collection List
 

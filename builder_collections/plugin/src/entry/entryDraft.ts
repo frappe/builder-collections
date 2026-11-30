@@ -55,5 +55,5 @@ export const useEntryDraft = (collection: Collection, entry: string) => {
 		}
 	};
 
-	return { isNew, fields, doc, saved, isLoading, isSaving, setValue, save };
+	return { isNew, fields, doc, saved, isEdited, isLoading, isSaving, setValue, save };
 };

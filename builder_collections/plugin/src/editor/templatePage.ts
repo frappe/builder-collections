@@ -1,13 +1,17 @@
-import { blockTemplates, lucideIcon, toolbarItems } from "builder";
+import { blockTemplates, leftPanelTabs, lucideIcon, useBuilderStore } from "builder";
 import { watch } from "vue";
 import { getFieldKind, useTemplateCollection, type Field } from "../collections";
 import { getEntryBlock, getEntryFieldBlock, isShown } from "./entryBlocks";
-import PreviewEntry from "./PreviewEntry.vue";
+import EntryPanel from "./EntryPanel.vue";
+import { usePageEntry } from "./pageEntry";
 
-/** What a collection's template page gets in the editor: Entry Details and its fields to drag, and the entry picker. */
+const ENTRY_TAB = "collections-entry";
+
+/** What a collection's template page gets in the editor: Entry Details and its fields to drag, and the Entry panel. */
 export const registerTemplatePageItems = () => {
 	// a drag sets its data in dragstart, so the fields load before a template is used
 	const { collection, fields } = useTemplateCollection();
+	const pageEntry = usePageEntry(collection);
 	blockTemplates.register({
 		name: "collections-entry-details",
 		label: "Entry Details",
@@ -16,13 +20,21 @@ export const registerTemplatePageItems = () => {
 		condition: () => Boolean(collection.value) && fields.value.length > 0,
 		getBlock: () => getEntryBlock(fields.value),
 	});
-	toolbarItems.register({
-		name: "collections-preview-entry",
-		region: "right",
-		before: "actions",
-		component: PreviewEntry,
-		props: () => ({ collection: collection.value }),
+	leftPanelTabs.register({
+		name: ENTRY_TAB,
+		label: "Entry",
+		icon: lucideIcon("lucide-layers-2"),
+		keepOpenOnSelection: true,
+		minWidth: 300,
+		lazy: true,
+		component: EntryPanel,
+		props: () => ({ collection: collection.value, pageEntry }),
 		condition: () => Boolean(collection.value),
+	});
+	// the editor would show an empty panel for a tab that another page does not have
+	const builderStore = useBuilderStore();
+	watch(collection, (now) => {
+		if (!now && builderStore.leftPanelActiveTab === ENTRY_TAB) builderStore.leftPanelActiveTab = "Layers";
 	});
 	registerFieldTemplates(fields);
 };
