@@ -171,8 +171,8 @@ export const getListEntriesResource = ({
 		cache: key("list", collection, String(limit), JSON.stringify(filters)),
 	});
 
-/** What this user may do in the app. Only a manager maps an existing DocType. */
-type Access = { is_manager: boolean; can_create: boolean; can_import: boolean };
+/** What this user may do in the app. Only a manager maps an existing DocType, where the site allows it. */
+type Access = { is_manager: boolean; can_map: boolean; can_create: boolean; can_import: boolean };
 
 export const accessResource: Resource<Access> = createResource({
 	url: `${API}.get_access`,

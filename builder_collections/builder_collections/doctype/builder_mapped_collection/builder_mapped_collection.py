@@ -5,6 +5,7 @@
 
 import frappe
 
+from builder_collections.collections.access import assert_mapping_enabled
 from builder_collections.collections.collection import CollectionBase
 from builder_collections.collections.registry import MAPPED_COLLECTION_DOCTYPE
 from builder_collections.collections.schema import MappedSchema
@@ -65,6 +66,7 @@ class BuilderMappedCollection(CollectionBase):
 	def before_validate(self):
 		# the name is the mapped DocType, and it is set before the first validation
 		if self.is_new():
+			assert_mapping_enabled()
 			self.assert_name_free()
 			self.schema.validate()
 

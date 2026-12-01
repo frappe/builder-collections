@@ -112,8 +112,8 @@ import SortButton from "../list/SortButton.vue";
 
 const props = defineProps<{ navigate: Navigate }>();
 
-// only a manager maps an existing DocType. Importing follows the import DocType's permissions
-const canMap = computed(() => Boolean(accessResource.data?.is_manager));
+// only a manager maps an existing DocType, and a site can turn mapping off. Importing follows the import DocType's permissions
+const canMap = computed(() => Boolean(accessResource.data?.can_map));
 const canImport = computed(() => Boolean(accessResource.data?.can_import));
 const isImporting = ref(false);
 const isViewingImports = ref(false);

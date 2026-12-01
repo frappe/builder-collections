@@ -20,6 +20,16 @@ from builder_collections.collections.schema import FULL_ACCESS
 FIXED_ROLES = ("System Manager", "Website Manager")
 
 
+def is_mapping_enabled() -> bool:
+	"""A host such as frappe.page sets `builder_collections_disable_mapping` to keep sites to owned collections."""
+	return not frappe.conf.get("builder_collections_disable_mapping")
+
+
+def assert_mapping_enabled() -> None:
+	if not is_mapping_enabled():
+		frappe.throw(_("Mapping a DocType is turned off on this site."), frappe.PermissionError)
+
+
 class CollectionsAccess:
 	def __init__(self, user: str | None = None):
 		self.user = user or frappe.session.user
@@ -30,6 +40,10 @@ class CollectionsAccess:
 		return bool(set(FIXED_ROLES) & set(frappe.get_roles(self.user)))
 
 	@property
+	def can_map(self) -> bool:
+		return self.is_manager and is_mapping_enabled()
+
+	@property
 	def can_create(self) -> bool:
 		return bool(frappe.has_permission(COLLECTION_DOCTYPE, "create", user=self.user))
 
@@ -38,7 +52,12 @@ class CollectionsAccess:
 		return bool(frappe.has_permission(IMPORT_DOCTYPE, "create", user=self.user))
 
 	def as_dict(self) -> dict:
-		access = {"is_manager": self.is_manager, "can_create": self.can_create, "can_import": self.can_import}
+		access = {
+			"is_manager": self.is_manager,
+			"can_map": self.can_map,
+			"can_create": self.can_create,
+			"can_import": self.can_import,
+		}
 		if self.is_manager:
 			access.update(access_roles=get_access_roles(), assignable_roles=get_assignable_roles())
 		return access
@@ -46,6 +65,10 @@ class CollectionsAccess:
 	def assert_manager(self) -> None:
 		if not self.is_manager:
 			frappe.throw(_("Only a System Manager or a Website Manager can do this."), frappe.PermissionError)
+
+	def assert_can_map(self) -> None:
+		assert_mapping_enabled()
+		self.assert_manager()
 
 
 def get_assignable_roles() -> list[str]:

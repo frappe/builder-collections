@@ -90,6 +90,8 @@ def request_delete_collection(ctx, args: dict) -> str | PendingAction:
 
 def map_doctype(ctx, args: dict) -> str:
 	doctype = (args.get("doctype") or "").strip()
+	if not access.is_mapping_enabled():
+		return "DECLINED: mapping a DocType is turned off on this site."
 	if not access.CollectionsAccess().is_manager:
 		return pending.not_permitted("map a DocType")
 	if not frappe.db.exists("DocType", doctype):

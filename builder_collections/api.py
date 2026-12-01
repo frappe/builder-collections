@@ -99,14 +99,14 @@ def delete_collection(collection: str) -> None:
 
 @frappe.whitelist()
 def get_mappable_doctypes() -> list[str]:
-	access.CollectionsAccess().assert_manager()
+	access.CollectionsAccess().assert_can_map()
 	return frappe.get_all("DocType", filters={"istable": 0, "issingle": 0}, pluck="name", order_by="name asc")
 
 
 @frappe.whitelist()
 def get_doctype_fields(doctype: str) -> list[dict]:
 	"""The fields a manager can make public, or pick as the slug or the published flag."""
-	access.CollectionsAccess().assert_manager()
+	access.CollectionsAccess().assert_can_map()
 	fields = [field for field in frappe.get_meta(doctype).fields if field.fieldname and has_value(field)]
 	return [
 		{

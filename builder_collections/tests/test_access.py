@@ -1,6 +1,8 @@
 # Copyright (c) 2026, stravo1 and contributors
 # For license information, please see license.txt
 
+from unittest.mock import patch
+
 import frappe
 
 from builder_collections.collections.access import CollectionsAccess, get_access_roles, set_access_roles
@@ -29,9 +31,18 @@ class TestAccess(CollectionsTestCase):
 	def test_only_a_manager_sets_roles_and_sees_them(self):
 		access = CollectionsAccess(EDITOR)
 
-		self.assertEqual(access.as_dict(), {"is_manager": False, "can_create": True, "can_import": True})
+		self.assertEqual(access.as_dict(), {"is_manager": False, "can_map": False, "can_create": True, "can_import": True})
 		with self.assertRaises(frappe.PermissionError):
 			set_access_roles([])
+
+	def test_a_site_can_turn_mapping_off(self):
+		access = CollectionsAccess("Administrator")
+		self.assertTrue(access.can_map)
+
+		with patch.dict(frappe.conf, {"builder_collections_disable_mapping": 1}):
+			self.assertFalse(access.can_map)
+			with self.assertRaises(frappe.PermissionError):
+				access.assert_can_map()
 
 	def test_custom_and_automatic_roles_are_refused(self):
 		frappe.set_user("Administrator")

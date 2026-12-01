@@ -33,7 +33,7 @@ Each kind gives its own `schema` property, `make_schema()` and `entry_doctype`, 
 
 ### Mapped: `BuilderMappedCollection`
 
-- `BuilderMappedCollection.map(doctype, fields, slug_field, published_field, label, url)`. Only a manager maps.
+- `BuilderMappedCollection.map(doctype, fields, slug_field, published_field, label, url)`. Only a manager maps. A site with `builder_collections_disable_mapping` set in its config (frappe.page sets it in `common_site_config.json`) refuses every new mapping: the plugin hides **Map a DocType**, Bob loses `collections_map_doctype`, and the API and the DocType refuse it. Existing mapped collections keep working.
 - `mapped_fields` (child table `Builder Mapped Collection Field`) holds the fieldnames that pages may show.
 - `before_validate` checks the mapping on insert, through `MappedSchema.validate()`.
 - `make_schema()` adds a `collection_published` Custom Field when no published field is given. Deleting the collection removes that field, and the records stay.

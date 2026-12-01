@@ -3,6 +3,7 @@
 from builder.ai.agent.registry import Tool
 
 from builder_collections.agent import actions, collection_tools, entry_tools, import_tools
+from builder_collections.collections import access
 
 COLLECTION = {
 	"type": "string",
@@ -93,7 +94,7 @@ def tool(
 
 
 def get_tools() -> list[Tool]:
-	return [
+	tools = [
 		tool(
 			"collections_list",
 			"server",
@@ -266,3 +267,6 @@ def get_tools() -> list[Tool]:
 			needs_approval=import_tools.request_start_import,
 		),
 	]
+	if not access.is_mapping_enabled():
+		tools = [tool for tool in tools if tool.name != "collections_map_doctype"]
+	return tools
