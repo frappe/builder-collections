@@ -2,14 +2,16 @@
 
 Bob is Builder's AI agent. The app gives Bob tools for collections and entries, and tells Bob how collections work. The code is in `builder_collections/agent/`.
 
-Bob opens from a floating spark, in a window that opens out of it. The spark is on every dashboard screen, Collections included, and in the editor, where it replaces the old Chat tab:
+Bob has two chats:
 
-- **The dashboard chat** has no page.
-- **The editor chat** is on the open page. On a template page, Bob also learns which collection the page shows.
+- **The dashboard chat** has no page. It is Builder's `AIChatPanel`, which any plugin can use. On Collections screens it docks on the right (`BobPanel.vue`), and the spark button in `CollectionsHeader.vue` opens it. A user's chats are the same in every plugin.
+- **The editor chat** is the editor's Chat tab, on the open page. On a template page, Bob also learns which collection the page shows.
+
+The button shows to a user who may write Builder Pages (`get_access().can_chat`), because Builder's chat asks for that.
 
 ## The Builder hooks
 
-The app uses two Builder hooks. `builder_agent_context` is on Builder's `develop`. `builder_agent_tools`, with `Tool.label` and `Tool.needs_approval`, is on Builder's `plugin-agent-hooks` branch. The dashboard chat is not in Builder yet.
+The app uses two Builder hooks. `builder_agent_context` is on Builder's `develop`. So is `builder_agent_tools`, with `Tool.label` and `Tool.needs_approval`. The dashboard chat, `work_on_page` and `AIChatPanel` are on Builder's `plugin-dashboard-chat` branch. Without them the plugin does not load, because `builder` has no `AIChatPanel` to import.
 
 | Hook | Value | Does |
 | --- | --- | --- |
@@ -72,12 +74,13 @@ A tool that can need approval has a `needs_approval` function as well as its han
 
 ### Working on a page that is not open
 
-Bob works on a page that is not on the user's canvas with Builder's `work_on_page` tool, from the dashboard or from the editor on another page. The page becomes the turn's working page, as if it were open in the editor, with no canvas and no selected block:
+From the dashboard, Bob works on a page with Builder's `work_on_page` tool. The page becomes the turn's working page, as if it were open in the editor, with no canvas and no selected block:
 
 - Every page tool works on it: `edit_page`, `generate_page` for an empty page, page scripts, page settings, the page data script, and `preview_page`, which reviews Bob's own work.
 - Bob gets the page's outline and the collection's template page context.
-- Edits apply at once. The turn keeps one revert snapshot. Revert restores that page on the server, or on the canvas when it is the open page.
-- A turn switches once, before it changes anything. The next turn hears which page the last one worked on.
+- Edits apply at once. The turn keeps one revert snapshot. Revert restores that page on the server.
+- A turn works on one page. The next turn hears which page the last one worked on.
+- The page lists the chat, so opening the page in the editor carries on there.
 
 ## Live updates
 

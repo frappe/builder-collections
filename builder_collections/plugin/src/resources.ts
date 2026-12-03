@@ -172,7 +172,13 @@ export const getListEntriesResource = ({
 	});
 
 /** What this user may do in the app. Only a manager maps an existing DocType, where the site allows it. */
-type Access = { is_manager: boolean; can_map: boolean; can_create: boolean; can_import: boolean };
+type Access = {
+	is_manager: boolean;
+	can_map: boolean;
+	can_create: boolean;
+	can_import: boolean;
+	can_chat: boolean;
+};
 
 export const accessResource: Resource<Access> = createResource({
 	url: `${API}.get_access`,

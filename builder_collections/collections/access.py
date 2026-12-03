@@ -51,12 +51,18 @@ class CollectionsAccess:
 	def can_import(self) -> bool:
 		return bool(frappe.has_permission(IMPORT_DOCTYPE, "create", user=self.user))
 
+	@property
+	def can_chat(self) -> bool:
+		"""Builder's chat asks for write permission on pages."""
+		return bool(frappe.has_permission("Builder Page", "write", user=self.user))
+
 	def as_dict(self) -> dict:
 		access = {
 			"is_manager": self.is_manager,
 			"can_map": self.can_map,
 			"can_create": self.can_create,
 			"can_import": self.can_import,
+			"can_chat": self.can_chat,
 		}
 		if self.is_manager:
 			access.update(access_roles=get_access_roles(), assignable_roles=get_assignable_roles())

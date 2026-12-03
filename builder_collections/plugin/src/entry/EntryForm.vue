@@ -71,6 +71,7 @@ import { computed, ref, watch } from "vue";
 import CollectionsHeader from "../CollectionsHeader.vue";
 import { useTemplatePageHref, type Collection, type Navigate } from "../collections";
 import { useEntryDraft } from "./entryDraft";
+import { usePaneWidth } from "../paneWidth";
 import { useSaveShortcut } from "../saveShortcut";
 import EntryPagePreview from "./EntryPagePreview.vue";
 import { showError } from "../errors";
@@ -108,30 +109,18 @@ const editHref = computed(() =>
 // the form keeps room for its inputs, and the preview for a phone
 const MIN_WIDTH = 360;
 const WIDTH_KEY = "builder_collections:entryFormWidth";
-const formWidth = ref(Number(localStorage.getItem(WIDTH_KEY)) || 480);
 const split = ref<HTMLElement | null>(null);
-const isResizing = ref(false);
-
-/** The handle holds the pointer, so the drag goes on over the preview's frame. */
-const startResize = (event: PointerEvent) => {
-	const handle = event.currentTarget as HTMLElement;
-	const [startX, startWidth] = [event.clientX, formWidth.value];
-	const maxWidth = (split.value?.clientWidth ?? 0) - MIN_WIDTH;
-	const move = (moved: PointerEvent) =>
-		(formWidth.value = Math.max(
-			MIN_WIDTH,
-			Math.min(maxWidth, startWidth + moved.clientX - startX)
-		));
-	const stop = () => {
-		isResizing.value = false;
-		handle.removeEventListener("pointermove", move);
-		localStorage.setItem(WIDTH_KEY, String(formWidth.value));
-	};
-	isResizing.value = true;
-	handle.setPointerCapture(event.pointerId);
-	handle.addEventListener("pointermove", move);
-	handle.addEventListener("lostpointercapture", stop, { once: true });
-};
+const {
+	width: formWidth,
+	isResizing,
+	startResize,
+} = usePaneWidth({
+	storageKey: WIDTH_KEY,
+	initial: 480,
+	min: MIN_WIDTH,
+	getMax: () => (split.value?.clientWidth ?? 0) - MIN_WIDTH,
+	handle: "right",
+});
 
 const save = async () => {
 	try {

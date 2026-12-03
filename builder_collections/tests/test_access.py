@@ -31,7 +31,16 @@ class TestAccess(CollectionsTestCase):
 	def test_only_a_manager_sets_roles_and_sees_them(self):
 		access = CollectionsAccess(EDITOR)
 
-		self.assertEqual(access.as_dict(), {"is_manager": False, "can_map": False, "can_create": True, "can_import": True})
+		self.assertEqual(
+			access.as_dict(),
+			{
+				"is_manager": False,
+				"can_map": False,
+				"can_create": True,
+				"can_import": True,
+				"can_chat": False,
+			},
+		)
 		with self.assertRaises(frappe.PermissionError):
 			set_access_roles([])
 
@@ -43,6 +52,9 @@ class TestAccess(CollectionsTestCase):
 			self.assertFalse(access.can_map)
 			with self.assertRaises(frappe.PermissionError):
 				access.assert_can_map()
+
+	def test_a_user_who_may_change_pages_may_chat(self):
+		self.assertTrue(CollectionsAccess("Administrator").can_chat)
 
 	def test_custom_and_automatic_roles_are_refused(self):
 		frappe.set_user("Administrator")
