@@ -1,6 +1,6 @@
 <template>
 	<div class="grid grid-cols-[minmax(0,1fr)_1rem_minmax(0,1.4fr)] items-start gap-3 px-3 py-2.5">
-		<p class="truncate pt-1.5 text-p-sm font-medium text-ink-gray-8">
+		<p class="truncate pt-1.5 text-p-sm-medium text-ink-gray-8">
 			{{ field.label }}
 			<span v-if="field.reqd" class="text-ink-red-6">*</span>
 		</p>

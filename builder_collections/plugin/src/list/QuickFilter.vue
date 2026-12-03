@@ -8,7 +8,7 @@
 		</TextInput>
 		<button
 			type="button"
-			class="absolute start-1 top-1/2 grid size-5 -translate-y-1/2 place-items-center rounded-3 text-xs font-medium text-ink-gray-5 hover:bg-surface-gray-4 hover:text-ink-gray-8"
+			class="absolute start-1 top-1/2 grid size-5 -translate-y-1/2 place-items-center rounded-3 text-xs-medium text-ink-gray-5 hover:bg-surface-gray-4 hover:text-ink-gray-8"
 			:aria-label="matchesPart ? 'Contains' : 'Is'"
 			:title="
 				matchesPart

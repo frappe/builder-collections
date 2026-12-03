@@ -1,6 +1,6 @@
 <template>
 	<div class="flex h-full flex-col">
-		<div class="flex h-7 shrink-0 items-center px-3 pt-2 text-sm font-medium text-ink-gray-7">Entry</div>
+		<div class="flex h-7 shrink-0 items-center px-3 pt-2 text-sm-medium text-ink-gray-7">Entry</div>
 		<div class="flex shrink-0 flex-col gap-2 px-3 py-2">
 			<Combobox
 				class="w-full"
