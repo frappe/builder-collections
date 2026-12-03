@@ -16,7 +16,7 @@
 					:items="MENU"
 					size="sm"
 					class="no-scrollbar overflow-x-auto border-b border-outline-gray-1 p-1" />
-				<EditorContent :editor="editor" class="min-h-32 px-3 py-2 text-base text-ink-gray-8" />
+				<EditorContent :editor="editor" class="min-h-32 px-3 py-2 text-ink-gray-8 [--prose-font-size:14px]" />
 			</div>
 		</Editor>
 	</div>
