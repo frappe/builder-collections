@@ -84,15 +84,15 @@
 				<div
 					class="divide-y divide-outline-gray-1 rounded-6 border border-outline-gray-2 bg-surface-gray-1">
 					<div v-for="record in preview.sample_records" :key="record.slug" class="px-3 py-2">
-						<p class="truncate text-p-sm font-medium leading-snug text-ink-gray-8">
+						<p class="truncate text-sm-medium text-ink-gray-8">
 							{{ record.title }}
 						</p>
-						<p class="mt-0.5 truncate text-p-xs leading-snug text-ink-gray-5">
+						<p class="mt-0.5 truncate text-xs text-ink-gray-5">
 							{{ describeRecord(record) }}
 						</p>
 						<p
 							v-if="getText(record)"
-							class="mt-1 line-clamp-2 text-p-xs leading-snug text-ink-gray-6">
+							class="mt-1 line-clamp-2 text-p-xs text-ink-gray-6">
 							{{ getText(record) }}
 						</p>
 					</div>
@@ -106,7 +106,7 @@
 					v-if="isFinished && startedImport?.log"
 					class="overflow-hidden rounded-6 border border-outline-gray-2">
 					<p
-						class="border-b border-outline-gray-2 bg-surface-gray-1 px-3 py-1.5 text-p-xs font-medium text-ink-gray-5">
+						class="border-b border-outline-gray-2 bg-surface-gray-1 px-3 py-1.5 text-p-xs-medium text-ink-gray-5">
 						Not imported
 					</p>
 					<ScrollArea viewportClass="max-h-[35vh] overscroll-y-none">

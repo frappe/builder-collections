@@ -1,7 +1,7 @@
 <template>
 	<pre
 		v-if="status === 'Failed'"
-		class="whitespace-pre-wrap p-3 font-mono text-[11px] leading-snug text-ink-gray-7"
+		class="whitespace-pre-wrap p-3 font-mono text-p-2xs text-ink-gray-7"
 		>{{ log }}</pre>
 	<!-- the plugin leaves out the base styles, so a list keeps the browser padding unless it says so -->
 	<ul v-else class="m-0 list-none divide-y divide-outline-gray-1 p-0">
@@ -11,7 +11,7 @@
 				:href="line.url"
 				target="_blank"
 				rel="noopener noreferrer"
-				class="truncate text-p-sm font-medium text-ink-gray-8 hover:underline">
+				class="truncate text-p-sm-medium text-ink-gray-8 hover:underline">
 				{{ line.label }}
 			</a>
 			<span class="text-p-xs text-ink-gray-6">{{ line.message }}</span>

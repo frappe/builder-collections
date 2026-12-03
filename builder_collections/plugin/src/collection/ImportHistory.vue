@@ -27,7 +27,7 @@
 			</div>
 			<div v-if="selected.log" class="overflow-hidden rounded-6 border border-outline-gray-2">
 				<p
-					class="border-b border-outline-gray-2 bg-surface-gray-1 px-3 py-1.5 text-p-xs font-medium text-ink-gray-5">
+					class="border-b border-outline-gray-2 bg-surface-gray-1 px-3 py-1.5 text-p-xs-medium text-ink-gray-5">
 					Not imported
 				</p>
 				<ScrollArea viewportClass="max-h-[45vh] overscroll-y-none">
@@ -42,7 +42,7 @@
 		<!-- wider than the dialog's column, so a row's hover has padding and its text stays in line with the title -->
 		<ScrollArea v-else class="-mx-3" viewportClass="max-h-[60vh] overscroll-y-none">
 			<section v-for="group in groups" :key="group.label" class="px-3 pb-3">
-				<p class="py-1.5 text-p-xs font-medium text-ink-gray-5">{{ group.label }}</p>
+				<p class="py-1.5 text-p-xs-medium text-ink-gray-5">{{ group.label }}</p>
 				<div class="divide-y divide-outline-gray-1 border-y border-outline-gray-1">
 					<div v-for="row in group.rows" :key="row.name" class="flex flex-col py-0.5">
 						<button

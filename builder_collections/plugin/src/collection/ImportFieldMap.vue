@@ -4,7 +4,7 @@
 	<div class="overflow-hidden rounded-6 border border-outline-gray-2">
 		<ScrollArea viewportClass="max-h-[45vh] overscroll-y-none">
 			<div
-				class="sticky top-0 z-10 grid grid-cols-[minmax(0,1fr)_1rem_minmax(0,1.4fr)] gap-3 border-b border-outline-gray-2 bg-surface-gray-1 px-3 py-1.5 text-p-xs font-medium text-ink-gray-5">
+				class="sticky top-0 z-10 grid grid-cols-[minmax(0,1fr)_1rem_minmax(0,1.4fr)] gap-3 border-b border-outline-gray-2 bg-surface-gray-1 px-3 py-1.5 text-p-xs-medium text-ink-gray-5">
 				<span class="truncate">{{ collectionLabel }} field</span>
 				<span />
 				<span>Source column</span>
