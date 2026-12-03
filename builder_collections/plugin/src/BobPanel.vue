@@ -1,10 +1,11 @@
 <template>
+	<!-- a narrow screen has no room beside the chat, so it covers the screen -->
 	<div
-		class="relative h-full shrink-0 border-l border-outline-gray-1"
-		:style="{ width: `${width}px` }">
+		class="relative h-full shrink-0 border-l border-outline-gray-1 bg-surface-base md:w-[--pane-width] max-md:fixed max-md:inset-0 max-md:z-40 max-md:border-l-0"
+		:style="{ '--pane-width': `${width}px` }">
 		<!-- as Builder's panel resizer -->
 		<div
-			class="absolute left-0 top-0 z-10 h-full w-1 hover:cursor-ew-resize"
+			class="absolute left-0 top-0 z-10 h-full w-1 hover:cursor-ew-resize max-md:hidden"
 			:class="{ 'bg-surface-gray-3': isResizing }"
 			@pointerdown.prevent="startResize" />
 		<AIChatPanel :suggestions="SUGGESTIONS" placeholder="Ask about collections, or type / for commands">
