@@ -1,4 +1,4 @@
-"""The tools the app gives Bob, through Builder's builder_agent_tools hook."""
+"""The tools the app gives Bob in every turn, through its workspace (CollectionsWorkspace)."""
 
 from builder.ai.agent.registry import Tool
 

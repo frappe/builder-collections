@@ -5,7 +5,7 @@ Run the commands from the bench root, unless a step names another folder.
 ## Requirements
 
 - A bench with `frappe` and `builder`. Builder must have the plugin registries (`dashboardItems`, `blockTemplates`, `propertySections`, `toolbarItems`) and the `builder_page_data` and `builder_plugins` hooks. Builder's `develop` has all of them.
-- The `collections_` tools need Builder's `plugin-agent-hooks` branch (the `builder_agent_tools` hook, `Tool.label` and `Tool.needs_approval`). Without it, the app works, and Bob has no collection tools. Bob in the dashboard also needs the dashboard chat and `notify_page_update`, which are not in Builder yet.
+- The `collections_` tools need Builder's `builder_agent_workspace` hook, on its `plugin-bob-no-job-shims` branch. Without it, the app works, and Bob has no collection tools. Bob in the dashboard also needs the dashboard chat and `notify_page_update`, which are not in Builder yet.
 - `frappe` must have its `ui/` folder, because the plugin links `@framework/ui` from `apps/frappe/ui`.
 
 ## Install

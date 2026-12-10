@@ -1,4 +1,4 @@
-"""What the app tells Bob, through Builder's builder_agent_context hook."""
+"""What the app tells Bob in every turn, through its workspace (CollectionsWorkspace)."""
 
 import frappe
 
@@ -26,7 +26,7 @@ DASHBOARD = (
 )
 
 
-def get_agent_context(page_id: str | None) -> str | None:
+def get_guide(page_id: str | None) -> str | None:
 	"""For a dashboard chat, how to work with collections. For a template page, the entry it shows."""
 	if not page_id:
 		return DASHBOARD

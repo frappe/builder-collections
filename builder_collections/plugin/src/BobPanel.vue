@@ -8,7 +8,10 @@
 			class="absolute left-0 top-0 z-10 h-full w-1 hover:cursor-ew-resize max-md:hidden"
 			:class="{ 'bg-surface-gray-3': isResizing }"
 			@pointerdown.prevent="startResize" />
-		<AIChatPanel :suggestions="SUGGESTIONS" placeholder="Ask about collections, or type / for commands">
+		<AIChatPanel
+			:suggestions="SUGGESTIONS"
+			:screen-context="screenContext"
+			placeholder="Ask about collections, or type / for commands">
 			<template #actions>
 				<Button
 					variant="ghost"
@@ -27,6 +30,8 @@ import { AIChatPanel, lucideIcon } from "builder";
 import { Button } from "frappe-ui";
 import { isBobOpen } from "./bob";
 import { usePaneWidth } from "./paneWidth";
+
+defineProps<{ screenContext: () => Record<string, unknown> }>();
 
 const SUGGESTIONS = [
 	{

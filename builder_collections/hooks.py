@@ -10,8 +10,7 @@ required_apps = ["builder"]
 builder_page_data = ["builder_collections.collections.page_data.get_page_data"]
 
 # Bob, Builder's AI agent, works with collections and entries through these
-builder_agent_tools = ["builder_collections.agent.tools.get_tools"]
-builder_agent_context = ["builder_collections.agent.context.get_agent_context"]
+builder_agent_workspace = "builder_collections.agent.workspace.CollectionsWorkspace"
 
 # a reference's filter picker searches its own collection. TODO: move upstream, see entries_api.search_link
 override_whitelisted_methods = {

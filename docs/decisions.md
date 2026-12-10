@@ -49,5 +49,5 @@ Each decision was made after discussion. Raise a change with the maintainer befo
 | Topic | Decision | Refused |
 | --- | --- | --- |
 | Approvals | Only deletes ask: a collection, entries, or removed fields | Approval for every lasting change |
-| Tools | `collections_` tools through `builder_agent_tools` | `create_doctype` or `run_python` for collections |
+| Tools | `collections_` tools through the app's workspace (`builder_agent_workspace`) | `create_doctype` or `run_python` for collections |
 | Where | A floating, draggable Bob button on the whole dashboard | None recorded |

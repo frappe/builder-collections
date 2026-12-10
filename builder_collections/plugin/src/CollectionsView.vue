@@ -21,7 +21,7 @@
 				:navigate="navigate" />
 			<CollectionPage v-else :collection="collection" :navigate="navigate" />
 		</div>
-		<BobPanel v-if="canChat && isBobOpen" />
+		<BobPanel v-if="canChat && isBobOpen" :screen-context="screenContext" />
 	</div>
 </template>
 
@@ -48,6 +48,15 @@ const error = computed(() =>
 	!isLoaded.value && collectionsResource.error ? getErrorMessage(collectionsResource.error) : "",
 );
 const collection = computed(() => collections.value.find((row) => row.name === props.path[0]));
+
+/** What Bob's panel sends with each message: the open collection, and its open entry. */
+function screenContext() {
+	const [, view, entry] = props.path;
+	return {
+		collection: collection.value?.name,
+		entry: view === "entries" && entry !== "new" ? entry : undefined,
+	};
+}
 
 onMounted(() => collectionsResource.reload());
 useCollectionUpdates();

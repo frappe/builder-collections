@@ -9,14 +9,24 @@ Bob has two chats:
 
 The button shows to a user who may write Builder Pages (`get_access().can_chat`), because Builder's chat asks for that.
 
-## The Builder hooks
+## The workspace
 
-The app uses two Builder hooks. `builder_agent_context` is on Builder's `develop`. So is `builder_agent_tools`, with `Tool.label` and `Tool.needs_approval`. The dashboard chat, `work_on_page` and `AIChatPanel` are on Builder's `plugin-dashboard-chat` branch. Without them the plugin does not load, because `builder` has no `AIChatPanel` to import.
+The app gives Bob one workspace, `CollectionsWorkspace` in `agent/workspace.py`, through Builder's `builder_agent_workspace` hook:
 
-| Hook | Value | Does |
+```python
+builder_agent_workspace = "builder_collections.agent.workspace.CollectionsWorkspace"
+```
+
+It works at two levels:
+
+| Level | When | Gives |
 | --- | --- | --- |
-| `builder_agent_tools` | `builder_collections.agent.tools.get_tools` | Adds the `collections_` tools to Bob's registry |
-| `builder_agent_context` | `builder_collections.agent.context.get_agent_context` | Text that Bob reads with each turn |
+| Installed | Every turn, at every home | `get_tools` adds the `collections_` tools to Bob's registry. `get_guide` gives the text that Bob reads with each turn |
+| Open | A chat at the Collections home | The open collection and entry, in words (see [What the user is looking at](#what-the-user-is-looking-at)) |
+
+It subclasses Builder's `PageWorkspace`, so Bob keeps `work_on_page` and the page tools at the Collections home. The home picks the workspace on every turn, so a workspace without them could not change a page.
+
+The hook is on Builder's `plugin-bob-no-job-shims` branch. The dashboard chat, `work_on_page` and `AIChatPanel` are on Builder's `plugin-dashboard-chat` branch. Without them the plugin does not load, because `builder` has no `AIChatPanel` to import.
 
 ## The tools
 
@@ -90,16 +100,13 @@ Every change Bob makes reaches open screens without a reload:
 - Entry saves and deletes send `list_update` for `Builder Collection Entry`, as every Frappe save does.
 - Page edits send `list_update` for the `Builder Page` through Builder's `notify_page_update`, so the entry preview renders again.
 
-## Not built: what the user is looking at
+## What the user is looking at
 
-The dashboard chat does not know which collection or entry is open. A proposed Builder mechanism, not started:
+`CollectionsView.vue` gives `BobPanel.vue` a `screenContext` function, and the panel sends its result with each message: `{collection, entry}` from the view's path. `entry` is left out on a new entry.
 
-1. A `useAgentContext(() => text)` composable in Builder. A component registers a provider on mount and removes it on unmount.
-2. The chat calls the active providers when the user sends a message, and sends `view_context: [{ source, text }]` with the turn.
-3. The server puts it after the chat history, under a heading such as "What the user is looking at". It labels it as a description of the screen, not instructions. Limits: about 1,000 characters per provider and 4,000 in total.
-4. The composer shows a chip, so the user sees what Bob sees.
+The browser only claims what is open. `CollectionScreen` in `agent/workspace.py` reads the collection with the user's permissions and tells it in words, such as "The user has the collection Blog Posts (Collection Blog Posts) open". It tells nothing for a name that is not a collection. `explained_screen` leaves `collection` and `entry` out of the screen's JSON, so Bob does not read them twice.
 
-The app would call it in three places: the collection page, the entry form (with unsaved edits), and the template page's preview entry. `builder_agent_context` stays for fixed guidance.
+Not sent yet: an entry form's unsaved edits, and the template page's preview entry.
 
 ## Tests
 
