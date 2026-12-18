@@ -20,7 +20,10 @@ CTX = SimpleNamespace()
 def call_as_bob(name: str, args: dict):
 	"""Call a terminal tool as Bob's turn does. Returns what Bob gets, and the card request."""
 	turn = SimpleNamespace(
-		registry=build_default_registry(), page_changes=None, skill_missing=lambda tool: None
+		tools=build_default_registry(),
+		tool_context=SimpleNamespace(unavailable_tools=set()),
+		page_changes=None,
+		skill_missing=lambda tool: None,
 	)
 	with patch.object(loop, "request_confirmation") as request:
 		return AgentRunner.handle_terminal(turn, {"tool_name": name, "args": args}), request

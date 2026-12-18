@@ -72,7 +72,9 @@ def request_change_fields(ctx, args: dict) -> str | PendingAction | None:
 		# adding or changing loses nothing, so it runs at once
 		return None
 	return PendingAction(
-		summary, {"collection": collection.name, "add": add, "change": change, "remove": remove}
+		summary,
+		{"collection": collection.name, "add": add, "change": change, "remove": remove},
+		confirm="Update fields",
 	)
 
 
@@ -85,7 +87,8 @@ def request_delete_collection(ctx, args: dict) -> str | PendingAction:
 	else:
 		count = collection.schema.count_entries()
 		summary = f"Delete the collection '{collection.label}', its {count} entries and its template page?"
-	return PendingAction(summary, {"collection": collection.name})
+	confirm = "Remove" if collection.is_mapped else "Delete"
+	return PendingAction(summary, {"collection": collection.name}, confirm=confirm)
 
 
 def map_doctype(ctx, args: dict) -> str:

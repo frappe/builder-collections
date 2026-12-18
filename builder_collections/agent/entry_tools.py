@@ -90,4 +90,4 @@ def request_delete_entries(ctx, args: dict) -> str | PendingAction:
 	if not frappe.has_permission(doctype, "delete"):
 		return pending.not_permitted(f"delete {collection.label} entries")
 	summary = f"Delete {len(entries)} {collection.label} {'entry' if len(entries) == 1 else 'entries'}?"
-	return PendingAction(summary, {"collection": collection.name, "entries": entries})
+	return PendingAction(summary, {"collection": collection.name, "entries": entries}, confirm="Delete")

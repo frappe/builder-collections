@@ -60,7 +60,7 @@ def request_start_import(ctx, args: dict) -> str | PendingAction:
 		"create_missing": sorted(importer.create_missing),
 		"total": preview["count"],
 	}
-	return PendingAction(describe_import(config, collection, importer), payload)
+	return PendingAction(describe_import(config, collection, importer), payload, confirm="Import")
 
 
 def describe_import(config: dict, collection, importer: Importer) -> str:

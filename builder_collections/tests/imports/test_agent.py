@@ -54,6 +54,7 @@ class TestImportTools(CollectionsTestCase):
 		card = import_tools.request_start_import(None, {"source": RECIPE, "collection": self.collection.name})
 		self.assertIn(f"from blog.example.com into {self.collection.label} as drafts", card.summary)
 		self.assertEqual(card.args["field_map"]["body"], "body")
+		self.assertEqual(card.confirm, "Import")
 
 	def test_start_declines_a_user_with_no_access_role(self):
 		"""An import makes entries, so the access roles that make entries may import."""
