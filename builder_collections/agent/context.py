@@ -1,17 +1,18 @@
-"""What the app tells Bob in every turn, through its workspace (CollectionsWorkspace)."""
+"""What the app tells Bob, through its workspace (CollectionsWorkspace): its guide, in every turn, and
+what a template page shows, on that page."""
 
 import frappe
 
 from builder_collections.collections.registry import get_collection_for_page
 
-DASHBOARD = (
+GUIDE = (
 	"Builder Collections is installed. For collections and entries use the collections_ tools, not create_doctype, "
 	"seed_sample_data or run_python: a collection is more than a DocType, as it owns a template page "
 	"and its fields. Start with collections_list. Everything runs at once, "
 	"except what deletes data: deleting a collection or entries, and removing fields, ask the user first. Each "
 	"collection's template_page, from collections_list, is the page that shows one entry. Its "
 	"blocks read the entry through keys like builder_collections.entry.<fieldname>. To change it, or build "
-	"it while it is empty, call work_on_page with it, as with any other page. "
+	"it while it is empty, open it as any other page, with open_workspace('builder/page', <page>), then use the page tools. "
 	"To import a user's blog posts into a collection, use the blog_import_ "
 	"tools, not read_url or collections_save_entry: they copy each post's HTML and images exactly, and you "
 	"never retype a post. 1. Call blog_import_inspect_page on the blog's index page. If it lists a feed, try "
@@ -26,10 +27,8 @@ DASHBOARD = (
 )
 
 
-def get_guide(page_id: str | None) -> str | None:
-	"""For a dashboard chat, how to work with collections. For a template page, the entry it shows."""
-	if not page_id:
-		return DASHBOARD
+def get_page_context(page_id: str) -> str | None:
+	"""For a collection's template page, the entry it shows."""
 	# the lookup reads only the page's name
 	collection = get_collection_for_page(frappe._dict(name=page_id))
 	if not collection:

@@ -21,15 +21,13 @@
 				:navigate="navigate" />
 			<CollectionPage v-else :collection="collection" :navigate="navigate" />
 		</div>
-		<BobPanel v-if="canChat && isBobOpen" :screen-context="screenContext" />
 	</div>
 </template>
 
 <script setup lang="ts">
+import { sharePluginScreen } from "builder";
 import { LoadingIndicator } from "frappe-ui";
 import { computed, onMounted } from "vue";
-import { canChat, isBobOpen } from "./bob";
-import BobPanel from "./BobPanel.vue";
 import CollectionEditor from "./collection/CollectionEditor.vue";
 import CollectionList from "./collection/CollectionList.vue";
 import CollectionPage from "./entry/CollectionPage.vue";
@@ -49,14 +47,14 @@ const error = computed(() =>
 );
 const collection = computed(() => collections.value.find((row) => row.name === props.path[0]));
 
-/** What Bob's panel sends with each message: the open collection, and its open entry. */
-function screenContext() {
+/** What the view shares with Bob and other agents: the open collection, and its open entry. */
+sharePluginScreen(() => {
 	const [, view, entry] = props.path;
 	return {
 		collection: collection.value?.name,
 		entry: view === "entries" && entry !== "new" ? entry : undefined,
 	};
-}
+});
 
 onMounted(() => collectionsResource.reload());
 useCollectionUpdates();

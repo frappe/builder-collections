@@ -38,7 +38,7 @@ It also imports Builder's `confirm` from `builder/internal/utils/helpers`. That 
 | `[collection, "settings"]` | `collection/CollectionEditor.vue`, for a saved collection |
 | `[collection, "entries", name or "new"]` | `entry/EntryForm.vue` |
 
-`CollectionsHeader.vue` is the toolbar of every screen: crumbs on the left, actions on the right, as Builder's dashboard toolbar. Its spark button opens `BobPanel.vue`, Bob's chat docked on the right of every screen (see [bob.md](bob.md)). `bob.ts` owns whether it is open. `paneWidth.ts` (`usePaneWidth`) keeps the width of the panel, and of the entry form beside the preview.
+`CollectionsHeader.vue` is the toolbar of every screen: crumbs on the left, actions on the right, as Builder's dashboard toolbar. Its spark button opens Builder's Bob panel, docked on the right of every screen (see [bob.md](bob.md)). `bob.ts` tells whether the user may chat. `paneWidth.ts` (`usePaneWidth`) keeps the width of the entry form beside the preview.
 
 ### Collections list
 

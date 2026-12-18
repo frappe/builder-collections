@@ -49,11 +49,11 @@ class TestAgent(CollectionsTestCase):
 			self.assertIn(name, names)
 		self.assertEqual(build_default_registry().get("collections_save_entry").label[1], "Saved an entry")
 
-	def test_a_dashboard_chat_learns_to_use_the_collections_tools(self):
-		self.assertIn("collections_list", context.get_guide(None))
+	def test_every_turn_learns_to_use_the_collections_tools(self):
+		self.assertIn("collections_list", CollectionsWorkspace.guide)
 
 	def test_a_template_page_tells_bob_its_entry_and_fields(self):
-		text = context.get_guide(self.collection.template_page)
+		text = context.get_page_context(self.collection.template_page)
 
 		self.assertIn(self.collection.label, text)
 		self.assertIn("builder_collections.entry.<fieldname>", text)
@@ -64,24 +64,16 @@ class TestAgent(CollectionsTestCase):
 		page = frappe.get_doc({"doctype": "Builder Page", "page_title": "Not A Template"}).insert()
 		self.addCleanup(frappe.delete_doc, "Builder Page", page.name, force=True)
 
-		self.assertIsNone(context.get_guide(page.name))
+		self.assertIsNone(context.get_page_context(page.name))
 
 	def test_the_open_collection_and_entry_are_told_in_words(self):
-		workspace = CollectionsWorkspace(
-			"stravo1/builder-collections", {"collection": self.collection.name, "entry": "first", "tab": "x"}
-		)
-		collection_screen, _page, screen, _guide = workspace.context_providers
-		texts = [collection_screen.text(None), screen.text(None)]
+		text = CollectionsWorkspace.get_screen_text({"collection": self.collection.name, "entry": "first"})
 
-		self.assertIn(f"{self.collection.label} ({self.collection.name}) open", texts[0])
-		self.assertIn("its entry first", texts[0])
-		self.assertIn('"tab": "x"', texts[1])
-		self.assertNotIn("collection", texts[1])
+		self.assertIn(f"{self.collection.label} ({self.collection.name}) open", text)
+		self.assertIn("its entry first", text)
 
 	def test_a_screen_with_no_such_collection_tells_nothing(self):
-		workspace = CollectionsWorkspace("stravo1/builder-collections", {"collection": "Collection Missing"})
-
-		self.assertEqual(workspace.context_providers[0].text(None), "")
+		self.assertEqual(CollectionsWorkspace.get_screen_text({"collection": "Collection Missing"}), "")
 
 	def test_saving_creates_an_entry_with_a_slug_from_its_title_then_changes_it(self):
 		created = json.loads(

@@ -6,26 +6,29 @@
 			<ImportStatus :navigate="navigate" />
 			<Button
 				v-if="canChat"
-				:variant="isBobOpen ? 'subtle' : 'ghost'"
+				:variant="builderStore.showBob ? 'subtle' : 'ghost'"
 				:icon="lucideIcon('lucide-sparkle')"
 				tooltip="Bob AI"
 				aria-label="Bob AI"
-				@click="isBobOpen = !isBobOpen" />
+				@click="builderStore.showBob = !builderStore.showBob" />
 			<slot />
 		</div>
 	</div>
 </template>
 
 <script setup lang="ts">
-import { lucideIcon } from "builder";
+import { lucideIcon, useBuilderStore } from "builder";
 import { Breadcrumbs, Button } from "frappe-ui";
 import { computed } from "vue";
-import { canChat, isBobOpen } from "./bob";
+import { canChat } from "./bob";
 import ImportStatus from "./collection/ImportStatus.vue";
 import type { Navigate } from "./collections";
 
 /** The dashboard's toolbar. A crumb with a path links to it; the last crumb is the open view. */
 const props = defineProps<{ crumbs: { label: string; path?: string[] }[]; navigate: Navigate }>();
+
+// Builder docks its one Bob panel on every dashboard screen
+const builderStore = useBuilderStore();
 
 const items = computed(() =>
 	props.crumbs.map(({ label, path }) =>

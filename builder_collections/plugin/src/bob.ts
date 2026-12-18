@@ -1,10 +1,14 @@
-import { computed, ref, watch } from "vue";
+import { computed } from "vue";
 import { accessResource } from "./resources";
 
-const OPEN_KEY = "builder_collections:bobPanel";
-
-/** Whether Bob's panel is open, on every Collections screen. */
-export const isBobOpen = ref(localStorage.getItem(OPEN_KEY) === "open");
-watch(isBobOpen, (open) => localStorage.setItem(OPEN_KEY, open ? "open" : "closed"));
-
 export const canChat = computed(() => Boolean(accessResource.data?.can_chat));
+
+/** What Bob's panel offers on Collections screens while the chat is empty. */
+export const SUGGESTIONS = [
+	{
+		label: "Make a blog",
+		prompt: "Make a Blog Posts collection with a cover image, a summary, rich text content and an author from a new Authors collection.",
+	},
+	{ label: "Import my blog", prompt: "Import the posts of my blog into a collection. Its address is " },
+	{ label: "List the drafts", prompt: "List the entries that are not published, in every collection." },
+];
