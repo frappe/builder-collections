@@ -3,7 +3,10 @@
 Each kind gives its `schema` and makes it in `make_schema`, after the template page exists.
 """
 
+from urllib.parse import quote
+
 import frappe
+from builder.utils import get_builder_path
 from frappe import _
 from frappe.model.document import Document
 
@@ -27,6 +30,22 @@ def normalize_url(url: str) -> str:
 
 class CollectionBase(Document):
 	is_mapped = False
+
+	@property
+	def dashboard_url(self) -> str:
+		return f"/{get_builder_path()}/dashboard/collections/{quote(self.name, safe='')}"
+
+	def get_edit_url(self, entry: str) -> str:
+		return f"{self.dashboard_url}/entries/{quote(entry, safe='')}"
+
+	def get_entry_links(self, entry: str, slug: str | None) -> dict:
+		"""The screens Bob may open for an entry: its form, and the template page showing it, as the
+		entry form's Edit Template Page button opens it."""
+		links = {"edit_url": self.get_edit_url(entry)}
+		if self.template_page and slug:
+			page = quote(self.template_page, safe="")
+			links["template_page_url"] = f"/{get_builder_path()}/page/{page}?slug={quote(slug, safe='')}"
+		return links
 
 	@property
 	def schema(self):

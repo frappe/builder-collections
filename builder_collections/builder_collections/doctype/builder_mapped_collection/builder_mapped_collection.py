@@ -4,6 +4,7 @@
 """A collection over an existing DocType. Pages show its chosen fields, and its records are edited in Desk."""
 
 import frappe
+from frappe.utils import get_absolute_url
 
 from builder_collections.collections.access import assert_mapping_enabled
 from builder_collections.collections.collection import CollectionBase
@@ -57,6 +58,9 @@ class BuilderMappedCollection(CollectionBase):
 	@property
 	def entry_doctype(self) -> str:
 		return self.name
+
+	def get_edit_url(self, entry: str) -> str:
+		return get_absolute_url(self.name, entry)
 
 	@property
 	def schema(self) -> MappedSchema:

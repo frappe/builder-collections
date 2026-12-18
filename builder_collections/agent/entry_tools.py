@@ -27,14 +27,16 @@ def list_entries(ctx, args: dict) -> str:
 		page_length=min(int(args.get("limit") or 20), 100),
 		published_only=False,
 	)
-	return as_json(collection.schema.get_entries(query, ignore_permissions=False))
+	rows = collection.schema.get_entries(query, ignore_permissions=False)
+	return as_json([{**row, **collection.get_entry_links(row["name"], row.get("slug"))} for row in rows])
 
 
 def get_entry(ctx, args: dict) -> str:
 	collection = registry.get_collection(args.get("collection"))
 	if not collection.is_mapped:
 		entry = get_entry_doc(collection, args.get("entry")).as_entry()
-		return as_json({key: entry.get(key) for key in ("name", *collection.fieldnames)})
+		values = {key: entry.get(key) for key in ("name", *collection.fieldnames)}
+		return as_json({**values, **collection.get_entry_links(values["name"], values.get("slug"))})
 	doc = frappe.get_doc(collection.name, args.get("entry"))
 	doc.check_permission("read")
 	values = doc.as_dict()
@@ -42,7 +44,8 @@ def get_entry(ctx, args: dict) -> str:
 	# a multi-reference is a list of entry names
 	for fieldname, reference in get_multi_references(collection.schema).items():
 		entry[fieldname] = reference.to_names(values.get(fieldname))
-	return as_json(entry)
+	slug = values.get(collection.schema.slug_field)
+	return as_json({**entry, **collection.get_entry_links(doc.name, slug)})
 
 
 def assert_known_fields(collection, values: dict) -> None:
@@ -74,6 +77,7 @@ def save_entry(ctx, args: dict) -> str:
 			"slug": doc.slug,
 			"published": doc.published,
 			"url": f"{collection.url}/{doc.slug}",
+			**collection.get_entry_links(doc.name, doc.slug),
 		}
 	)
 

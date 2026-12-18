@@ -23,7 +23,14 @@ def get_collection(ctx, args: dict) -> str:
 	collection = registry.get_collection(args.get("collection"))
 	keys = ("name", "label", "url", "template_page")
 	described = {key: collection.get(key) for key in keys}
-	return as_json({**described, "source": SOURCES[collection.doctype], "fields": collection.fields})
+	return as_json(
+		{
+			**described,
+			"dashboard_url": collection.dashboard_url,
+			"source": SOURCES[collection.doctype],
+			"fields": collection.fields,
+		}
+	)
 
 
 def check_fields(fields: list[dict]) -> str | None:

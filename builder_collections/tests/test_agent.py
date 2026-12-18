@@ -4,6 +4,7 @@
 import json
 from types import SimpleNamespace
 from unittest.mock import patch
+from urllib.parse import quote
 
 import frappe
 from builder.ai.agent import loop, pending
@@ -118,6 +119,20 @@ class TestAgent(CollectionsTestCase):
 		rows = json.loads(entry_tools.list_entries(CTX, {"collection": self.collection.name}))
 
 		self.assertEqual([row["title"] for row in rows], ["Draft", "Older"])
+
+	def test_bob_gets_the_dashboard_links_of_a_collection_and_its_entries(self):
+		entry = make_entry(self.collection.name, title="Hello", slug="hello")
+		dashboard_url = f"/builder/dashboard/collections/{quote(self.collection.name, safe='')}"
+
+		described = json.loads(collection_tools.get_collection(CTX, {"collection": self.collection.name}))
+		[row] = json.loads(entry_tools.list_entries(CTX, {"collection": self.collection.name}))
+		read = json.loads(entry_tools.get_entry(CTX, {"collection": self.collection.name, "entry": entry}))
+
+		template_page_url = f"/builder/page/{quote(self.collection.template_page, safe='')}?slug=hello"
+		self.assertEqual(described["dashboard_url"], dashboard_url)
+		self.assertEqual(row["edit_url"], f"{dashboard_url}/entries/{entry}")
+		self.assertEqual(row["template_page_url"], template_page_url)
+		self.assertEqual((read["edit_url"], read["template_page_url"]), (row["edit_url"], template_page_url))
 
 	def test_a_field_type_collections_lack_is_declined(self):
 		result = collection_tools.create_collection(
